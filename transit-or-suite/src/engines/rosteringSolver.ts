@@ -1,5 +1,6 @@
 export type ShiftCode = 'E' | 'M' | 'L' | 'R' | 'O' | 'X';
-// E = Early (05-13), M = Mid (11-19), L = Late (16-00), R = Reserve, O = Off, X = Absent/Unavailable
+// E = Early (05-13), M = Mid (10-18), L = Late (15-23), R = Reserve, O = Off, X = Absent/Unavailable
+// Rest between days: L->E = 6h (forbidden), L->M = 11h, M->E = 11h, so L->E is the only pair below the 11h legal rest.
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
@@ -408,9 +409,9 @@ export function getShiftMeta(code: ShiftCode) {
     case 'E':
       return { label: 'Early', hours: '05–13h', cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' };
     case 'M':
-      return { label: 'Mid', hours: '11–19h', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+      return { label: 'Mid', hours: '10–18h', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
     case 'L':
-      return { label: 'Late', hours: '16–00h', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+      return { label: 'Late', hours: '15–23h', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
     case 'R':
       return { label: 'Resv', hours: 'Standby', cls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' };
     case 'X':

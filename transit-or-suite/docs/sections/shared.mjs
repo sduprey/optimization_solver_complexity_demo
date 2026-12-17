@@ -102,7 +102,7 @@ export const SHARED_CSS = `
   .footer {
     margin-top: 10px; padding-top: 6px; border-top: 1px solid #cbd5e1;
     font-size: 7.6pt; color: #64748b; display: flex; justify-content: space-between;
-    break-inside: avoid;
+    break-inside: avoid; break-before: avoid; page-break-before: avoid;
   }
 `;
 

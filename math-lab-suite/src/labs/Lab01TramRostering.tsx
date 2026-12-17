@@ -3,32 +3,35 @@ import { Play, RotateCcw } from 'lucide-react';
 import { FormulaCard, NotationAccordion, NotationItem, SliderControl, SubTabBar, TeX } from '../components/MathUI';
 
 const NOTATIONS_01: NotationItem[] = [
-  { symbol: 'i \\in \\mathcal{I},\\; t \\in \\mathcal{T}', domain: '\\text{Ensembles}', meaning: 'Conducteurs qualifiés tramway (|I|=6) et jours de l’horizon (|T|=7 ou 28).' },
-  { symbol: 's \\in \\mathcal{S} = \\{M, J, N\\}', domain: '\\text{Postes}', meaning: 'Matin (05h–13h), Journée (13h–21h), Nuit (21h–05h), durée d_s = 8h.' },
-  { symbol: 'x_{i,t,s} \\in \\{0, 1\\}', domain: '\\text{Décision ILP}', meaning: 'Vaut 1 si le conducteur i travaille le poste s le jour t.' },
-  { symbol: 'u_{i,t} \\in [0, 1]', domain: '\\text{Auxiliaire Fortet}', meaning: 'Vaut 1 ssi i travaille un poste s ∈ {M,J,N} le jour t (entière automatiquement par Fortet).' },
-  { symbol: '\\mathrm{Sem}_k,\\; K_{\\mathrm{sem}}', domain: '\\text{Semaines}', meaning: 'k-ième bloc hebdomadaire de 7 jours (k = 1..K_sem), repos minimal ≥ 1 jour/semaine.' },
-  { symbol: '\\lambda_{\\mathrm{eq}} > 0,\\; \\tau', domain: '\\text{Équité}', meaning: 'Poids d’équité dans l’objectif et borne maximale d’heures/semaine (48h).' },
-  { symbol: '\\mathcal{P},\\; \\lambda_p,\\; a_{t,s}^p', domain: '\\text{Gén. Colonnes}', meaning: 'Grilles légales complètes, variables du RMP et indicateur binaire de couverture.' },
-  { symbol: '\\pi_{t,s},\\; \\mu,\\; \\bar{c}_p', domain: '\\text{Duaux Pricing}', meaning: 'Prix duaux des postes et d’effectif ; coût réduit c̄_p = c_p − Σ a_{t,s}^p π_{t,s} − μ.' },
+  { symbol: 'i \\in D,\\; t \\in T', domain: '\\text{Ensembles}', meaning: 'Conducteurs (|D|=12 dans le notebook, 6 dans la grille de démonstration) et jours de l’horizon (H=14 ; 7 en génération de colonnes).' },
+  { symbol: 's \\in S = \\{M, J, N, R\\}', domain: '\\text{Postes}', meaning: 'Matin (05h–13h), Journée (12h–20h), Nuit (20h–04h), Repos ; chaque poste travaillé dure 8h.' },
+  { symbol: 'x_{i,t,s} \\in \\{0, 1\\}', domain: '\\text{Décision ILP}', meaning: 'Vaut 1 si le conducteur i fait le poste s le jour t ; w_{i,t} = 1 − x_{i,t,R} vaut 1 si i travaille le jour t.' },
+  { symbol: 'u_{i,t} \\in [0, 1]', domain: '\\text{Auxiliaire Fortet}', meaning: 'u_{i,t} = x_{i,t,R} · x_{i,t+1,R} : vaut 1 ssi i est au repos les jours t ET t+1 (bloc ≥ 35h), entier automatiquement par Fortet.' },
+  { symbol: '\\mathrm{Sem}_k,\\; K_{\\mathrm{sem}}', domain: '\\text{Semaines}', meaning: 'Jours t de début d’une paire (t, t+1) contenue dans la semaine k ; au moins un bloc de 2 repos consécutifs par semaine.' },
+  { symbol: 'W_i,\\; \\lambda_{\\mathrm{eq}} > 0', domain: '\\text{Équité}', meaning: 'Charge W_i = Σ_t 8 w_{i,t} (h) et poids d’équité (€/h) de l’écart W_max − W_min.' },
+  { symbol: '\\Omega,\\; \\theta_r,\\; a_{t,s}^r', domain: '\\text{Gén. Colonnes}', meaning: 'Plannings individuels légaux, variables du RMP et indicateur binaire de couverture.' },
+  { symbol: '\\pi_{t,s},\\; \\mu,\\; \\bar{c}_r', domain: '\\text{Duaux Pricing}', meaning: 'Prix duaux des postes et d’effectif ; coût réduit c̄_r = c_r − Σ a_{t,s}^r π_{t,s} − μ.' },
 ];
 
 const SHIFTS = [
-  { id: 'M', name: 'Matin', start: 5, end: 13, cost: 280, color: '#0ea5e9', bg: 'bg-sky-100 text-sky-900 border-sky-300' },
-  { id: 'J', name: 'Journée', start: 13, end: 21, cost: 310, color: '#f59e0b', bg: 'bg-amber-100 text-amber-900 border-amber-300' },
-  { id: 'N', name: 'Nuit', start: 21, end: 29, cost: 375, color: '#6366f1', bg: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
+  { id: 'M', name: 'Matin', start: 5, end: 13, cost: 180, color: '#0ea5e9', bg: 'bg-sky-100 text-sky-900 border-sky-300' },
+  { id: 'J', name: 'Journée', start: 12, end: 20, cost: 195, color: '#f59e0b', bg: 'bg-amber-100 text-amber-900 border-amber-300' },
+  { id: 'N', name: 'Nuit', start: 20, end: 28, cost: 250, color: '#6366f1', bg: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
 ];
 
+// Real iterations printed by notebook 01 (Section 3); a subset is shown, labelled with the true iteration number.
+// Intermediate columns depend on which optimal (degenerate) duals the LP solver returns; 35 000 € and 7 000 € are invariant.
 const CG_TRACE = [
-  { it: 1, rmp: 35000, rc: -4920, col: 'MMMMMRM', path: ['M', 'M', 'M', 'M', 'M', 'R', 'M'] },
-  { it: 2, rmp: 25160, rc: -4845, col: 'JJJJRMJ', path: ['J', 'J', 'J', 'J', 'R', 'M', 'J'] },
-  { it: 3, rmp: 15470, rc: -4680, col: 'NNRMJJN', path: ['N', 'N', 'R', 'M', 'J', 'J', 'N'] },
-  { it: 4, rmp: 11110, rc: -3070, col: 'RRMNNNR', path: ['R', 'R', 'M', 'N', 'N', 'N', 'R'] },
-  { it: 5, rmp: 9040, rc: -2430, col: 'RRRJJRM', path: ['R', 'R', 'R', 'J', 'J', 'R', 'M'] },
-  { it: 6, rmp: 7735, rc: -1940, col: 'JRRRMJR', path: ['J', 'R', 'R', 'R', 'M', 'J', 'R'] },
-  { it: 7, rmp: 6420, rc: -410, col: 'MMRJNNR', path: ['M', 'M', 'R', 'J', 'N', 'N', 'R'] },
-  { it: 8, rmp: 6180, rc: 0, col: 'OPTIMUM (c̄* ≥ 0)', path: ['M', 'M', 'J', 'J', 'N', 'R', 'R'] },
-];
+  { it: 1, rmp: 35000, rc: -4920, col: 'MMMMMRM' },
+  { it: 2, rmp: 25160, rc: -4845, col: 'JJJJRMJ' },
+  { it: 3, rmp: 15470, rc: -4680, col: 'NNRMJJN' },
+  { it: 4, rmp: 11110, rc: -3875, col: 'JRNNNRM' },
+  { it: 5, rmp: 9235, rc: -2375, col: 'RMRRJNR' },
+  { it: 8, rmp: 8405, rc: -2640, col: 'RJNRMJR' },
+  { it: 12, rmp: 7397.1, rc: -1451.4, col: 'NRJRRMM' },
+  { it: 17, rmp: 7094.2, rc: -738.9, col: 'RRMMJJR' },
+  { it: 22, rmp: 7000, rc: 0, col: 'NNRJRMM' },
+].map((d) => ({ ...d, path: d.col.split('') }));
 
 export const Lab01TramRostering: React.FC = () => {
   const [tab, setTab] = useState<'cliques' | 'fortet' | 'cg'>('cliques');
@@ -49,7 +52,8 @@ export const Lab01TramRostering: React.FC = () => {
   // Deterministic roster reflecting lambda_eq tradeoff (0 -> pure cost, high -> balanced hours)
   const rosterData = useMemo(() => {
     // Low equity: concentrates cheaper M/J shifts on first 4 drivers (spread 16h)
-    // High equity: smooths workload across all 6 drivers (spread 0h or 8h)
+    // High equity: smooths workload across all 6 drivers (spread 0h)
+    // Both grids respect notebook 01 rules: 11h rest, <= 5 consecutive days, one 2-day rest block per week.
     const balanced = lamEq >= 80;
     const grid = balanced
       ? [
@@ -61,14 +65,14 @@ export const Lab01TramRostering: React.FC = () => {
           ['R', 'R', 'M', 'J', 'J', 'N', 'N'],
         ]
       : [
-          ['M', 'M', 'M', 'M', 'M', 'M', 'R'],
-          ['M', 'M', 'M', 'J', 'J', 'R', 'M'],
-          ['J', 'J', 'J', 'J', 'R', 'M', 'J'],
-          ['J', 'N', 'N', 'R', 'J', 'J', 'N'],
+          ['M', 'M', 'M', 'M', 'M', 'R', 'R'],
+          ['M', 'M', 'M', 'J', 'J', 'R', 'R'],
+          ['J', 'J', 'J', 'J', 'R', 'R', 'M'],
+          ['J', 'N', 'N', 'R', 'R', 'J', 'J'],
           ['N', 'R', 'R', 'N', 'N', 'N', 'R'],
           ['R', 'R', 'R', 'R', 'M', 'J', 'J'],
         ];
-    const costMap: Record<string, number> = { M: 280, J: 310, N: 375, R: 0 };
+    const costMap: Record<string, number> = { M: 180, J: 195, N: 250, R: 0 };
     const hours = grid.map((row) => row.filter((c) => c !== 'R').length * 8);
     const totalWage = grid.flat().reduce((acc, c) => acc + costMap[c], 0);
     const wMax = Math.max(...hours);
@@ -87,8 +91,8 @@ export const Lab01TramRostering: React.FC = () => {
         onChange={(id) => setTab(id as typeof tab)}
         tabs={[
           { id: 'cliques', label: '1. Repos 11h & Coupes de Clique', formulaHint: 'x_N + x_M + x_J \\le 1' },
-          { id: 'fortet', label: '2. ILP Complet, Fortet & Équité', formulaHint: 'u_{i,t} = \\sum_s x_{i,t,s},\\; W_{\\max}-W_{\\min}' },
-          { id: 'cg', label: '3. Génération de Colonnes & RCSPP', formulaHint: '\\bar{c}_p = c_p - \\sum a_{t,s}^p\\pi_{t,s} - \\mu < 0' },
+          { id: 'fortet', label: '2. ILP Complet, Fortet & Équité', formulaHint: 'u_{i,t} = x_{i,t,R}\\,x_{i,t+1,R},\\; W_{\\max}-W_{\\min}' },
+          { id: 'cg', label: '3. Génération de Colonnes & RCSPP', formulaHint: '\\bar{c}_r = c_r - \\sum a_{t,s}^r\\pi_{t,s} - \\mu < 0' },
         ]}
       />
 
@@ -153,7 +157,8 @@ export const Lab01TramRostering: React.FC = () => {
               proofSteps={[
                 String.raw`\text{Dans le triangle des 3 variables incompatibles deux à deux, } (0.5, 0.5, 0.5) \text{ satisfait chaque paire } (0.5+0.5=1).`,
                 String.raw`\text{Mais la somme des trois vaut } 1.5 > 1 \text{ : la coupe de clique } x_N + x_M + x_J \le 1 \text{ sépare strictement ce sommet fractionnaire.}`,
-                String.raw`\text{C'est une facette de l'enveloppe convexe entière } \operatorname{conv}(\{0,1\}^3 \cap \mathcal{F}) \text{ : le gap LP/IP tombe à } 0\% ! \;\blacksquare`,
+                String.raw`\text{C'est la coupe de Chvátal–Gomory } \lfloor \tfrac{1}{2}(\text{somme des 3 paires}) \rfloor : \; x_N + x_M + x_J \le \lfloor 1.5 \rfloor = 1.`,
+                String.raw`\text{Avec } x \ge 0 \text{, elle décrit exactement } \operatorname{conv}(\{0,1\}^3 \cap \mathcal{F}) \text{ : sur ce triangle, le gap LP/IP tombe à } 0\%. \;\blacksquare`,
               ]}
             />
           </div>
@@ -228,14 +233,15 @@ export const Lab01TramRostering: React.FC = () => {
               badge="Formulation Exacte"
               accent="indigo"
               tex={String.raw`\begin{aligned}
-\min \;\; & \sum_{i,t,s} c_s x_{i,t,s} + \lambda_{\mathrm{eq}}(W_{\max} - W_{\min}) \\
-\text{s.c. }\; & u_{i,t} = \sum_{s \in \mathcal{S}} x_{i,t,s} \le 1, \quad \sum_{t \in \mathrm{Sem}_k} (1 - u_{i,t}) \ge 1 \\
-& \sum_{t \in \mathrm{Sem}_k} \sum_s d_s x_{i,t,s} \le \tau = 48\text{ h}, \quad W_{\min} \le \sum_{t,s} d_s x_{i,t,s} \le W_{\max}
+\min \;\; & \sum_{i,t,s} c_{i,t,s}\, x_{i,t,s} + \lambda_{\mathrm{eq}}(W_{\max} - W_{\min}) \\
+\text{s.c. }\; & \textstyle\sum_{s \in S} x_{i,t,s} = 1, \quad \sum_{\tau=0}^{5} (1 - x_{i,t+\tau,R}) \le 5 \\
+& u_{i,t} \le x_{i,t,R},\; u_{i,t} \le x_{i,t+1,R},\; u_{i,t} \ge x_{i,t,R} + x_{i,t+1,R} - 1, \quad \textstyle\sum_{t \in \mathrm{Sem}_k} u_{i,t} \ge 1 \\
+& W_{\min} \le \textstyle\sum_{t} 8\,(1 - x_{i,t,R}) \le W_{\max}
 \end{aligned}`}
               liveTex={String.raw`\lambda_{\mathrm{eq}} = ${lamEq}\;\text{€/h} \implies \text{Salaires} = ${rosterData.totalWage.toLocaleString('fr-FR')}\,\text{€}, \;\; W_{\max} - W_{\min} = ${rosterData.wMax} - ${rosterData.wMin} = ${rosterData.spread}\,\text{h}`}
               proofSteps={[
-                String.raw`\text{Fortet (1960) : } u_{i,t} = \sum_s x_{i,t,s} \text{ étant une somme d'entiers } \in \{0,1\} \text{ bornée par } 1, \; u_{i,t} \in \{0,1\} \text{ automatiquement (sans variable binaire !).}`,
-                String.raw`\text{Produit quadratique } z_{i,t} = u_{i,t} u_{i,t+1} \text{ linéarisé exactement par } z_{i,t} \le u_{i,t},\; z_{i,t} \le u_{i,t+1},\; z_{i,t} \ge u_{i,t} + u_{i,t+1} - 1.`,
+                String.raw`\text{Fortet : le produit } u_{i,t} = x_{i,t,R}\, x_{i,t+1,R} \text{ (repos } t \text{ ET } t+1\text{) est encadré par } \max(0,\, x_{i,t,R} + x_{i,t+1,R} - 1) \le u_{i,t} \le \min(x_{i,t,R},\, x_{i,t+1,R}).`,
+                String.raw`\text{Pour } x \in \{0,1\}^2 \text{ les deux bornes coïncident (4 cas : } 00, 01, 10 \to 0 \text{ ; } 11 \to 1\text{), donc } u_{i,t} \in [0,1] \text{ continue est automatiquement entière.}`,
                 String.raw`\text{Min-Max exact : comme } \lambda_{\mathrm{eq}} > 0 \text{ pousse } W_{\max} \text{ vers le bas et } W_{\min} \text{ vers le haut, ils collent exactement au max et min réels. }\blacksquare`,
               ]}
             />
@@ -310,7 +316,7 @@ export const Lab01TramRostering: React.FC = () => {
 
             {/* Equity bar chart */}
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
-              <div className="text-xs font-bold text-slate-700">Répartition hebdomadaire des heures (plafond légal τ = 48h)</div>
+              <div className="text-xs font-bold text-slate-700">Répartition hebdomadaire des heures (au plus 5 jours × 8h = 40h, imposé par le bloc de repos 35h)</div>
               {rosterData.hours.map((h, i) => (
                 <div key={i} className="flex items-center gap-2 text-xs">
                   <span className="w-16 text-slate-600 font-medium">Cond. #{i + 1}</span>
@@ -318,7 +324,7 @@ export const Lab01TramRostering: React.FC = () => {
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{
-                        width: `${(h / 48) * 100}%`,
+                        width: `${(h / 40) * 100}%`,
                         backgroundColor: h === rosterData.wMax ? '#4f46e5' : h === rosterData.wMin ? '#0ea5e9' : '#6366f1',
                       }}
                     />
@@ -344,7 +350,7 @@ export const Lab01TramRostering: React.FC = () => {
                     onClick={() => setCgIter((k) => (k >= CG_TRACE.length ? 1 : k + 1))}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
                   >
-                    <Play className="w-3 h-3" /> Itér. {cgIter < CG_TRACE.length ? cgIter + 1 : 1}
+                    <Play className="w-3 h-3" /> Itér. {CG_TRACE[cgIter < CG_TRACE.length ? cgIter : 0].it}
                   </button>
                   <button
                     type="button"
@@ -358,7 +364,7 @@ export const Lab01TramRostering: React.FC = () => {
               <SliderControl
                 label="Itération de Génération de Colonnes"
                 value={cgIter} min={1} max={CG_TRACE.length} step={1}
-                displayValue={`Itération ${cgIter} / ${CG_TRACE.length}`}
+                displayValue={`Itération ${currentCg.it} / ${CG_TRACE[CG_TRACE.length - 1].it}`}
                 onChange={setCgIter}
               />
             </div>
@@ -368,14 +374,14 @@ export const Lab01TramRostering: React.FC = () => {
               badge="Branch-and-Price"
               accent={currentCg.rc === 0 ? 'emerald' : 'indigo'}
               tex={String.raw`\begin{aligned}
-\bar{c}_p &\;=\; c_p - \sum_{t,s} a_{t,s}^p \pi_{t,s} - \mu \;<\; 0 \quad (\text{colonne améliorante}) \\
-\mathrm{DP}(t, s, r) &\;=\; \min_{s' \to s \text{ légal}}\Big[\mathrm{DP}(t-1, s', r') + (c_s - \pi_{t,s})\Big]
+\bar{c}_r &\;=\; c_r - \sum_{t,s} a_{t,s}^r \pi_{t,s} - \mu \;<\; 0 \quad (\text{colonne améliorante}) \\
+V(t, s', k') &\;=\; (c_{s'} - \pi_{t,s'}) + \min_{(s,k) \to (s',k') \text{ légal}} V(t-1, s, k), \quad \bar{c}^* = \min_{s,k} V(H, s, k) - \mu
 \end{aligned}`}
               liveTex={String.raw`\text{Itér. } ${currentCg.it} : \; Z_{\mathrm{RMP}} = ${currentCg.rmp.toLocaleString('fr-FR')}\,\text{€}, \;\; \bar{c}^* = ${currentCg.rc}\,\text{€} \;\;(\text{colonne } \texttt{${currentCg.col}})`}
               proofSteps={[
-                String.raw`\text{Dual du RMP : } \max_{\pi \ge 0,\; \mu \le 0} \sum_{t,s} d_{t,s}\pi_{t,s} + |\mathcal{I}|\mu \quad \text{s.c. } \sum_{t,s} a_{t,s}^p \pi_{t,s} + \mu \le c_p \;(\forall p \in \mathcal{P}).`,
-                String.raw`\text{Une colonne } p \text{ viole la contrainte duale ssi } \bar{c}_p < 0 : \text{ l'ajouter au RMP réduit strictement l'objectif !}`,
-                String.raw`\text{Si } \min_{p \in \mathcal{P}} \bar{c}_p \ge 0, \text{ TOUTES les } 10^{16} \text{ colonnes implicites sont duales-admissibles } \implies \text{OPTIMUM GLOBAL ! }\blacksquare`,
+                String.raw`\text{Dual du RMP : } \max_{\pi \ge 0,\; \mu \le 0} \sum_{t,s} R_{t,s}\pi_{t,s} + |D|\,\mu \quad \text{s.c. } \sum_{t,s} a_{t,s}^r \pi_{t,s} + \mu \le c_r \;(\forall r \in \tilde{\Omega}).`,
+                String.raw`\text{Une colonne } r \text{ viole la contrainte duale ssi } \bar{c}_r < 0 : \text{ l'ajouter au RMP peut faire baisser l'objectif (pas strictement si le pivot est dégénéré).}`,
+                String.raw`\text{Si } \min_{r \in \Omega} \bar{c}_r \ge 0, \text{ TOUTES les colonnes implicites (jusqu'à } 4^H\text{) sont duales-admissibles } \implies \text{optimum global du Maître LP. }\blacksquare`,
               ]}
             />
           </div>
@@ -398,14 +404,14 @@ export const Lab01TramRostering: React.FC = () => {
                 })}
                 <polyline
                   points={CG_TRACE.slice(0, cgIter)
-                    .map((d, i) => `${60 + i * 52},${130 - (d.rmp / 37000) * 110}`)
+                    .map((d, i) => `${60 + i * 47},${130 - (d.rmp / 37000) * 110}`)
                     .join(' ')}
                   fill="none"
                   stroke="#4f46e5"
                   strokeWidth={2.6}
                 />
                 {CG_TRACE.slice(0, cgIter).map((d, i) => {
-                  const cx = 60 + i * 52;
+                  const cx = 60 + i * 47;
                   const cy = 130 - (d.rmp / 37000) * 110;
                   return (
                     <g key={d.it}>

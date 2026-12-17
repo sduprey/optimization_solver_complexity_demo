@@ -158,12 +158,9 @@ function svgPolytopeSlice() {
 
   // LP iso-profit parallel lines: 67 qA + 46.6 qB = const
   const lpLines = [12000, 19000, 25925].map((val, idx) => {
-    const qa1 = 0;
-    const qb1 = val / 46.6;
-    const qa2 = Math.min(340, val / 67);
-    const qb2 = (val - 67 * qa2) / 46.6;
-    return `<line x1="${sx(qa1).toFixed(1)}" y1="${sy(Math.min(maxB, qb1)).toFixed(1)}"
-                  x2="${sx(qa2).toFixed(1)}" y2="${sy(Math.max(0, qb2)).toFixed(1)}"
+    // full line 67 qA + 46.6 qB = val from axis to axis; the clipPath trims it to the plot area
+    return `<line x1="${sx(0).toFixed(1)}" y1="${sy(val / 46.6).toFixed(1)}"
+                  x2="${sx(val / 67).toFixed(1)}" y2="${sy(0).toFixed(1)}"
                   stroke="#e11d48" stroke-width="${idx === 2 ? '1.5' : '0.9'}" stroke-dasharray="5 3" opacity="${idx === 2 ? '0.85' : '0.4'}" />`;
   });
 
@@ -222,7 +219,7 @@ function svgPolytopeSlice() {
     <text x="${(sx(140) + 9).toFixed(1)}" y="${(sy(100) + 4).toFixed(1)}" fill="#047857" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">MIP (140, 100) ★</text>
 
     <!-- Constraint labels -->
-    <text x="${sx(230).toFixed(1)}" y="${sy(235).toFixed(1)}" fill="#ea580c" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-size="8.5" font-weight="600" font-family="JetBrains Mono, monospace">M1: qA + 0.8qB ≤ 400</text>
+    <text x="${sx(175).toFixed(1)}" y="${sy(330).toFixed(1)}" fill="#ea580c" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-size="8.5" font-weight="600" font-family="JetBrains Mono, monospace">M1: qA + 0.8qB ≤ 400</text>
     <text x="${sx(48).toFixed(1)}" y="${sy(308).toFixed(1)}" fill="#7e22ce" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-size="8.5" font-weight="600" font-family="JetBrains Mono, monospace">M2: 0.5qA + 1.2qB ≤ 400</text>
 
     <!-- Axes border & titles -->
@@ -275,14 +272,15 @@ function svgWearAndKelley() {
 
   const linPath = `M ${sx(0).toFixed(1)} ${sy(0).toFixed(1)} L ${sx(400).toFixed(1)} ${sy(8 * 400).toFixed(1)}`;
 
-  // Kelley tangent cuts at h = 100, 220 (MIP opt), 320, 400
+  // Kelley tangent cuts at h = 100, 220 (MIP opt), 340
   const cutH = [100, 220, 340];
   const cutsSvg = cutH
     .map((hh) => {
       const g = wearM1(hh);
       const dg = dWearM1(hh);
-      const h1 = Math.max(0, hh - 135);
-      const h2 = Math.min(400, hh + 125);
+      // clip in h (not in z) so each drawn segment stays on the tangent line
+      const h1 = Math.max(0, hh - 135, hh - g / dg);
+      const h2 = Math.min(400, hh + 125, hh + (yMax - g) / dg);
       const y1 = Math.max(0, g + dg * (h1 - hh));
       const y2 = Math.min(yMax, g + dg * (h2 - hh));
       const isOpt = hh === 220;
@@ -310,7 +308,7 @@ function svgWearAndKelley() {
 
     <!-- Epigraph shaded region z >= h^(3/2) -->
     <path d="${epiPath}" fill="#fff7ed" opacity="0.85" />
-    <text x="${sx(132).toFixed(1)}" y="${sy(5000).toFixed(1)}" fill="#c2410c" font-size="9" font-weight="600" font-family="Inter, sans-serif">Convex Epigraph: z_M1 ≥ h_M1^(3/2)  (Exact Rotated SOCP Cone)</text>
+    <text x="${sx(132).toFixed(1)}" y="${sy(5000).toFixed(1)}" fill="#c2410c" font-size="9" font-weight="600" font-family="Inter, sans-serif">Convex Epigraph: z ≥ g(h) = α·h^(3/2)  (Exact Rotated SOCP Cones)</text>
 
     <!-- Nominal regime H_nom = 120 -->
     <line x1="${sx(120).toFixed(1)}" y1="${pad.t}" x2="${sx(120).toFixed(1)}" y2="${H - pad.b}" stroke="#0284c7" stroke-dasharray="4 3" stroke-width="1.1" />
@@ -363,8 +361,8 @@ function svgBranchAndBound() {
     <rect x="408" y="68" width="62" height="17" rx="4" fill="#fff1f2" stroke="#fda4af" />
     <text x="439" y="80" text-anchor="middle" fill="#be123c" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">y_C = 1</text>
 
-    <text x="112" y="182" fill="#047857" font-size="8.5" font-weight="700" font-family="JetBrains Mono, monospace">n_A=7, n_B=4</text>
-    <text x="234" y="182" fill="#64748b" font-size="8.5" font-family="JetBrains Mono, monospace">y_B=0 (A only)</text>
+    <text x="132" y="176" text-anchor="end" fill="#047857" font-size="8.5" font-weight="700" font-family="JetBrains Mono, monospace">n_A=7, n_B=4</text>
+    <text x="228" y="176" fill="#64748b" font-size="8.5" font-family="JetBrains Mono, monospace">y_B=0 (A only)</text>
 
     <!-- Root Node -->
     <rect x="218" y="8" width="244" height="48" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6" />
@@ -425,6 +423,16 @@ const html = `<!doctype html>
       print-color-adjust: exact;
     }
     .nowrap { white-space: nowrap; }
+    .remember {
+      margin: 8px 0 6px 0;
+      padding: 6px 10px;
+      border-left: 3px solid #0284c7;
+      background: #f0f9ff;
+      font-size: 8.8pt;
+      break-inside: avoid;
+    }
+    .remember b { color: #0369a1; }
+    .intuition { color: #334155; font-style: italic; }
 
     /* Cover Banner */
     .cover-header {
@@ -698,7 +706,7 @@ const html = `<!doctype html>
   <ul>
     <li><strong>Discrete whole-batch sales:</strong> Only full lots of size ${I('L_j')} can be shipped, so sold volume is ${I('Q_j = L_j \\lfloor q_j / L_j \\rfloor')}.</li>
     <li><strong>Elastic market pricing:</strong> Selling more lowers the market clearing price linearly, ${I('p_j(Q_j) = a_j - b_j Q_j')}.</li>
-    <li><strong>Convex machine wear &amp; energy cost:</strong> Operating cost grows super-linearly above nominal regime ${I('\\bar{H}_m')},
+    <li><strong>Convex machine wear &amp; energy cost:</strong> Operating cost grows super-linearly with the load: it is below the linear cost ${I('\\kappa_m h_m')} under the nominal regime ${I('\\bar{H}_m')} and above it beyond,
       ${I('g_m(h_m) = \\kappa_m\\, h_m^{3/2} / \\sqrt{\\bar{H}_m}')} (equaling ${I('\\kappa_m\\,h_m')} at ${I('h_m = \\bar{H}_m')}).</li>
     <li><strong>Fixed launch cost:</strong> Activating line ${I('j')} incurs a fixed tooling/setup cost ${I('F_j')} whenever ${I('Q_j > 0')}.</li>
   </ul>
@@ -730,12 +738,38 @@ const html = `<!doctype html>
     ${I('\\kappa_{M_1} = 8\\text{ €/h}')}, ${I('\\kappa_{M_2} = 10\\text{ €/h}')}.
   </p>
 
+  <p>
+    <strong>Symbols at a glance.</strong> ${I('q_j')}: units we <em>plan</em> to make (the decision);
+    ${I('Q_j')}: units actually <em>sold</em> (whole lots only); ${I('h_m')}: hours used on machine ${I('m')}, with capacity ${I('H_m')} and nominal (comfortable) load ${I('\\bar{H}_m')};
+    ${I('a_j')}: catalog price at low volume; ${I('b_j')}: price drop per extra unit sold; ${I('c_j')}: variable cost per unit;
+    ${I('t_{jm}')}: hours of machine ${I('m')} per unit of ${I('j')}; ${I('\\kappa_m')}: hourly machine cost at nominal load;
+    ${I('F_j')}: fixed launch cost; ${I('L_j')}: lot size; ${I('\\mathbb{1}[\\cdot]')} equals 1 if the condition is true and 0 otherwise.
+  </p>
+
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — Evaluating One Plan with the Simulator</div>
+    Take the plan ${I('q = (140,\\, 100,\\, 0)')}. Both quantities are whole lots (7 lots of 20, 4 lots of 25), so ${I('Q = q')}.
+    Prices: ${I('p_A = 120 - 0.2 \\cdot 140 = 92')}, ${I('p_B = 100 - 0.15 \\cdot 100 = 85')}.
+    Net revenue: ${I('(92-40)\\cdot 140 = 7{,}280')} and ${I('(85-35)\\cdot 100 = 5{,}000')}.
+    Hours: ${I('h_{M_1} = 140 + 0.8 \\cdot 100 = 220')}, ${I('h_{M_2} = 0.5 \\cdot 140 + 1.2 \\cdot 100 = 190')}.
+    Machine cost: ${I('8 \\cdot 220^{3/2}/\\sqrt{120} \\approx 2{,}383.05')} and ${I('10 \\cdot 190^{3/2}/\\sqrt{120} \\approx 2{,}390.78')}.
+    Launch: ${I('2{,}000 + 1{,}500 = 3{,}500')}.
+    Real profit: ${I('7{,}280 + 5{,}000 - 2{,}383.05 - 2{,}390.78 - 3{,}500 \\approx 4{,}006.17')} €. This plan turns out to be the best possible one.
+  </div>
+
+  <p class="intuition">
+    Each of the four models below is a simplified <em>map</em> of this simulator. The <strong>promised</strong> profit is the model&rsquo;s own objective at its optimum;
+    the <strong>real</strong> profit is what the simulator pays for the same plan. The simpler the map, the larger the gap can be.
+  </p>
+
   <div class="figure">
     ${svgPromisedVsReal()}
     <div class="fig-caption">
       <strong>Figure 1 — The Modeling Paradox (Promised vs. Real Profit):</strong> As model fidelity increases from LP to MIP, the <em>promised</em> objective drops from €25,925 to €4,006, yet the <em>realized</em> factory profit climbs from a €2,305 loss to a verified €4,006 global optimum.
     </div>
   </div>
+
+  <div class="remember"><b>What to remember:</b> judge every model by the real profit of the plan it proposes, never by the profit it promises.</div>
 
   <!-- SECTION 2 -->
   <div class="page-break"></div>
@@ -751,6 +785,19 @@ const html = `<!doctype html>
     Numerically, the net linear margins are ${I('\\tilde{c}_A = 67.0\\text{ €/u}')}, ${I('\\tilde{c}_B = 46.6\\text{ €/u}')}, and ${I('\\tilde{c}_C = 26.0\\text{ €/u}')}.
   </p>
 
+  <p class="intuition">
+    Intuition: in the LP every unit has a fixed net margin ${I('\\tilde{c}_j')} (price minus variable cost minus machine cost), so the only question is how to spend the scarce machine hours.
+  </p>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — Solving the LP by Hand</div>
+    Machine ${I('M_1')} turns out to be the bottleneck. Margin per ${I('M_1')} hour: A ${I('67/1 = 67')}, B ${I('46.6/0.8 = 58.25')}, C ${I('26/1.5 \\approx 17.3')} €/h.
+    So we make as much A as the market takes (${I('q_A = D_A = 300')}, using 300 h of ${I('M_1')}), then spend the remaining 100 h on B:
+    ${I('q_B = 100/0.8 = 125')}. Machine ${I('M_2')} uses ${I('0.5 \\cdot 300 + 1.2 \\cdot 125 = 300 < 400')} h, so it is not binding.
+    <br/>The <strong>shadow price</strong> (dual value) of ${I('M_1')} is ${I('\\lambda_1 = 58.25')} €/h: one extra hour would let us make 1.25 more units of B. For ${I('M_2')}, ${I('\\lambda_2 = 0')}.
+    Reduced costs confirm optimality: A earns ${I('67 - 58.25 \\cdot 1 = 8.75 > 0')} per unit beyond the hours it uses, so it stays at its upper bound;
+    C gives ${I('26 - 58.25 \\cdot 1.5 \\approx -61.4 < 0')}, so it stays at 0.
+  </div>
+
   <h3>Why LP Always Picks a Corner: Fundamental Theorem of Linear Programming</h3>
   <p>
     Because the objective ${I('\\tilde{c}^\\top q')} is affine and ${I('\\mathcal{P}')} is a bounded convex polyhedron defined by ${I('8')} linear half-spaces,
@@ -763,7 +810,7 @@ const html = `<!doctype html>
     1. Convert inequalities to standard form ${I('A x = b,\\; x \\ge 0')} by adding slack variables.<br/>
     2. Start at a feasible vertex (Basic Feasible Solution) with basis index set ${I('B')}, non-basis ${I('N')}, ${I('x_B = A_B^{-1} b \\ge 0')}.<br/>
     3. <span class="kw">REPEAT</span>:<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;a. Compute dual simplex multipliers ${I('\\pi^\\top = c_B^\\top A_B^{-1}')} and reduced costs ${I('\\bar{c}_j = c_j - \\pi^\\top A_j')} for ${I('j \\in N')}.<br/>
+    &nbsp;&nbsp;&nbsp;&nbsp;a. Compute simplex multipliers (dual prices) ${I('\\pi^\\top = c_B^\\top A_B^{-1}')} and reduced costs ${I('\\bar{c}_j = c_j - \\pi^\\top A_j')} for ${I('j \\in N')}.<br/>
     &nbsp;&nbsp;&nbsp;&nbsp;b. <span class="kw">IF</span> all ${I('\\bar{c}_j \\le 0')} <span class="kw">THEN RETURN</span> ${I('x^*')} (certified global optimum!).<br/>
     &nbsp;&nbsp;&nbsp;&nbsp;c. Pick entering variable ${I('e \\in N')} with ${I('\\bar{c}_e > 0')} <span class="cm">// edge direction that improves objective</span><br/>
     &nbsp;&nbsp;&nbsp;&nbsp;d. Compute step direction ${I('d = A_B^{-1} A_e')} and <strong>minimum ratio test</strong> ${I('\\theta^* = \\min_{i:\\, d_i > 0} (x_{B_i} / d_i)')}.<br/>
@@ -785,11 +832,13 @@ const html = `<!doctype html>
     <strong>Real Profit: −€2,305 (net loss!).</strong>
   </div>
 
+  <div class="remember"><b>What to remember:</b> a linear objective always ends on a corner of the feasible polytope. That is exactly why the LP saturates demand.</div>
+
   <!-- SECTION 3 -->
   <div class="page-break"></div>
   <h2><span class="sec-num">03</span> Stage 2: Quadratic Programming (QP) &amp; KKT Optimality</h2>
   <p>
-    To prevent market flooding, we introduce price elasticity ${I('p_j(q_j) = a_j - b_j q_j')}. Revenue becomes quadratic:
+    Intuition: selling one more unit lowers the price of <em>every</em> unit sold, so past some volume extra sales destroy value. To capture this, we introduce price elasticity ${I('p_j(q_j) = a_j - b_j q_j')}. Revenue becomes quadratic:
     ${I('R_j(q_j) = (a_j - b_j q_j - c_j) q_j')}. Collecting terms into standard matrix form gives a <strong>Convex Quadratic Program</strong>:
   </p>
 
@@ -809,10 +858,23 @@ const html = `<!doctype html>
 
   ${D('\\begin{aligned} \\text{Stationarity: } & q_j^*(\\lambda_1, \\lambda_2) = \\operatorname{clip}_{[0, D_j]}\\!\\left(\\frac{a_j - c_j - (\\kappa_1 + \\lambda_1)t_{j1} - (\\kappa_2 + \\lambda_2)t_{j2}}{2 b_j}\\right) \\\\ \\text{Complementarity: } & \\lambda_m \\ge 0, \\quad h_m(q^*) \\le H_m, \\quad \\lambda_m\\big(h_m(q^*) - H_m\\big) = 0 \\quad (m \\in M). \\end{aligned}')}
 
+  <p>
+    Here ${I('\\lambda_m')} is the shadow price of machine ${I('m')}, in € per extra hour. <strong>Where the stationarity formula comes from:</strong>
+    the marginal revenue of product ${I('j')} is ${I('\\frac{d}{dq_j}\\big[(a_j - b_j q_j - c_j) q_j\\big] = a_j - c_j - 2 b_j q_j')}. The factor 2 is the price drop applied to all units already sold.
+    Each unit also costs ${I('(\\kappa_m + \\lambda_m)')} per machine hour it uses. Setting marginal revenue equal to marginal cost and solving for ${I('q_j')} gives the formula, clipped to ${I('[0, D_j]')}.
+  </p>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — The QP Optimum in Closed Form</div>
+    First try ${I('\\lambda = 0')}: ${I('q_A = (120 - 40 - 8 \\cdot 1 - 10 \\cdot 0.5)/(2 \\cdot 0.2) = 67/0.4 = 167.5')},
+    ${I('q_B = 46.6/0.3 \\approx 155.3')}, ${I('q_C = 26/0.6 \\approx 43.3')}.
+    Check the capacities: ${I('h_{M_1} \\approx 356.7')} h and ${I('h_{M_2} \\approx 300.4')} h, both below 400 h. All KKT conditions hold with ${I('\\lambda_1 = \\lambda_2 = 0')}, so this is the global optimum.
+    At this volume A sells for ${I('120 - 0.2 \\cdot 167.5 = 86.5')} € instead of the 60 € the LP plan causes.
+  </div>
+
   <div class="figure">
     ${svgPolytopeSlice()}
     <div class="fig-caption">
-      <strong>Figure 2 — Polytope Geometry on the ${I('q_C = 0')} Slice:</strong> Linear iso-profit lines (red dashed) push LP all the way to the vertex ${I('(300, 125)')}. Adding price elasticity bends the objective into concentric ellipses (amber) centered at ${I('(167.5, 155.3)')}. Adding ${I('h^{3/2}')} wear pulls NLP inward, and MIP snaps onto the exact integer batch lattice dot ${I('(140, 100)')}.
+      <strong>Figure 2 — Polytope Geometry on the ${I('q_C = 0')} Slice:</strong> Linear iso-profit lines (red dashed) push LP all the way to the vertex ${I('(300, 125)')}. Adding price elasticity bends the objective into concentric ellipses (amber) centered at ${I('(167.5, 155.3)')}. Adding ${I('h^{3/2}')} wear pulls NLP inward, and MIP snaps onto the exact integer batch lattice dot ${I('(140, 100)')}. (QP and NLP have ${I('q_C = 43.3')} and ${I('11.4')}: their dots are projections onto this slice.)
     </div>
   </div>
 
@@ -825,6 +887,8 @@ const html = `<!doctype html>
     <strong>Factory Outcome:</strong> ${I('q_{\\text{QP}} = (167.5,\\, 155.3,\\, 43.3)')}. Neither machine saturates at the unconstrained peak (here ${I('h_{M_1} = 356.7\\text{ h},\\; h_{M_2} = 300.4\\text{ h} < 400\\text{ h}')}, so ${I('\\lambda_1 = \\lambda_2 = 0')}!).
     Stopping the price crash flips real profit positive to <strong>+€335</strong>, but QP still ignores nonlinear machine wear, fractional batch waste, and €6,000 of launch fees across all 3 products.
   </p>
+
+  <div class="remember"><b>What to remember:</b> maximizing a concave quadratic over a polytope is a convex QP. Its unique optimum is where marginal revenue equals marginal cost, and it can lie inside the polytope.</div>
 
   <!-- SECTION 4 -->
   <div class="page-break"></div>
@@ -851,6 +915,19 @@ const html = `<!doctype html>
     Because maximizing ${I('-\\alpha_m z_m')} pushes ${I('z_m')} downward, at optimality ${I('z_m^* = (h_m^*)^{3/2}')} <strong>exactly</strong>.<br/>
     Each rotated cone ${I('u^2 \\le v w')} (${I('v, w \\ge 0')}) is algebraically identical to a standard Lorentz cone:
     ${I('\\left\\|\\begin{pmatrix} 2u \\\\ v - w \\end{pmatrix}\\right\\|_2 \\le v + w')}.
+  </div>
+
+  <p>
+    <strong>Why the reformulation is exact, step by step.</strong> (1) Every pair ${I('(h, z)')} with ${I('z \\ge h^{3/2}')} satisfies the two cones (take ${I('s = \\sqrt{h}')}), so no valid plan is lost.
+    (2) Every point satisfying the two cones has ${I('z \\ge h^{3/2}')} (the proof above), so no invalid cost is allowed.
+    (3) ${I('z_m')} appears only in the objective, with coefficient ${I('-\\alpha_m < 0')}. The solver therefore lowers ${I('z_m')} until a constraint stops it, which happens exactly at ${I('z_m = h_m^{3/2}')}.
+    The optimal value is the same as for the original NLP. Nothing is approximated, only rewritten.
+  </p>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — The Cones at the Optimal Load of ${I('M_1')}</div>
+    At ${I('h = 220')} h: ${I('s = \\sqrt{220} \\approx 14.83')} and ${I('z = 220^{3/2} \\approx 3{,}263.1')}. Both cones are tight:
+    ${I('s^2 = 220 = h')} and ${I('s \\cdot z \\approx 48{,}400 = h^2')}. The cost is ${I('\\alpha_{M_1} z = (8/\\sqrt{120}) \\cdot 3{,}263.1 \\approx 2{,}383.05')} €.
+    The <em>marginal</em> cost ${I('g\'(h) = \\tfrac{3}{2}\\alpha h^{1/2}')} is 12 €/h at the nominal load ${I('\\bar{H} = 120')} h, compared with 8 €/h assumed by the LP and the QP. At 400 h it reaches about 21.9 €/h.
   </div>
 
   <h3>Interior-Point Barrier Algorithm (Gurobi) &amp; Fenchel Duality (Browser Solver)</h3>
@@ -885,9 +962,11 @@ const html = `<!doctype html>
 
   <p>
     <strong>Factory Outcome:</strong> ${I('q_{\\text{NLP}} = (134.8,\\, 96.7,\\, 11.4)')}. Throttling machine hours cuts wear sharply and raises Real Profit to <strong class="nowrap">+€1,387</strong>.
-    Yet notice Product C: NLP still produces 11.4 units of C (earning barely €400 of margin) while triggering its <strong>€2,500 fixed launch cost</strong>!
+    Yet notice Product C: NLP still plans 11.4 units of C (only one lot of 10 is sold, earning about €420 of margin) while triggering its <strong>€2,500 fixed launch cost</strong>!
     No continuous convex model can represent a discontinuous jump at ${I('q_j = 0')} — we need integer variables.
   </p>
+
+  <div class="remember"><b>What to remember:</b> a convex power such as ${I('h^{3/2}')} can be written exactly with second-order cones. The NLP then becomes an SOCP, solved to global optimality.</div>
 
   <!-- SECTION 5 -->
   <div class="page-break"></div>
@@ -900,9 +979,30 @@ const html = `<!doctype html>
 
   <p>
     Notice why setting Big-M to the <strong>tightest valid upper bound</strong> ${I('N_j^{\\max} = \\lfloor D_j / L_j \\rfloor')} matters:
-    an unnecessarily huge Big-M (e.g., ${I('10^6')}) weakens the continuous relaxation (${I('y_j')} can be tiny like ${I('10^{-4}')} while still producing full volume),
+    an unnecessarily huge Big-M (e.g., ${I('10^6')}) weakens the continuous relaxation (${I('y_j = 15/10^6 = 1.5 \\cdot 10^{-5}')} already allows ${I('n_j = 15')} lots, so the relaxation pays almost none of ${I('F_j')}),
     degrading Branch-and-Bound speed by orders of magnitude.
   </p>
+
+  <p>
+    <strong>Reading the big-M constraint ${I('n_j \\le N_j^{\\max} y_j')}.</strong> If ${I('y_j = 0')} it forces ${I('n_j = 0')}, so nothing is produced and nothing is paid.
+    If ${I('y_j = 1')} it only says ${I('n_j \\le N_j^{\\max}')}, a bound we already had. It thus encodes &ldquo;producing implies paying ${I('F_j')}&rdquo; and nothing else.
+    Numerically: in the continuous relaxation, ${I('n_A = 7')} forces ${I('y_A \\ge 7/15 \\approx 0.47')}, so the relaxation pays at least about 933 € of ${I('F_A')}.
+    With ${I('M = 10^6')} it would pay only about 0.014 €, which is a much weaker bound.
+  </p>
+
+  <div class="callout callout-amber">
+    <div class="callout-title">Key Idea — Relaxations, Bounds, and Why Both Algorithms Are Safe</div>
+    A <strong>relaxation</strong> enlarges the feasible set or overestimates the objective, so its optimum is an <strong>upper bound</strong> UB on the true maximum.
+    Any feasible integer plan gives a <strong>lower bound</strong> LB (the incumbent). The true optimum is sandwiched: ${I('LB \\le \\text{OPT} \\le UB')}. When ${I('UB = LB')}, optimality is proven.
+    <br/><strong>Example:</strong> the Stage-3 NLP is a relaxation of the MINLP (it drops integrality and the costs ${I('F_j y_j \\ge 0')}). Its value €7,554 therefore bounds the best achievable real profit, €4,006, from above.
+    <br/><strong>Why Kelley cuts are valid:</strong> a differentiable convex function lies above all its tangents, ${I('g(h) \\ge g(\\hat h) + g\'(\\hat h)(h - \\hat h)')}. So the constraints &ldquo;${I('z_m \\ge')} tangents&rdquo; never exclude the true cost, and each MILP is a relaxation.
+    On our data, iteration 1 (tangents at 100, 200, 300, 400 h) returns UB = €4,016.23 at ${I('q = (140, 100, 0)')}, where ${I('z')} underestimates the true cost by €10.06.
+    Adding the tangents at ${I('h = (220, 190)')} gives UB = €4,006.17, equal to the true value of that plan, so it is optimal. Termination is finite because ${I('h')} takes only finitely many values on the lot lattice.
+    <br/><strong>Why the revenue chords are exact:</strong> for a concave ${I('R_j')}, the minimum of all chord lines is the piecewise-linear interpolation of ${I('R_j')}, which equals ${I('R_j')} at every multiple of ${I('L_j')}.
+    For example, for A the interpolation at ${I('q = 150')} gives 7,480 instead of 7,500. But 150 is not a multiple of 20 and can never be chosen.
+    <br/><strong>Why Branch-and-Bound pruning is safe:</strong> a node&rsquo;s relaxation is at least as good as every integer plan in its subtree. If the node bound is no better than the incumbent, the subtree cannot hide a better plan.
+    Example: the ${I('y_C = 1')} node has bound €3,855 &lt; €4,006, so launching C can never pay off.
+  </div>
 
   <h3>Two Exact Algorithms for Solving This MINLP</h3>
 
@@ -947,6 +1047,8 @@ const html = `<!doctype html>
     <strong>Promised Profit = Real Profit = €4,006.17</strong>.
     Exhaustive enumeration across all ${I('16 \\times 17 \\times 21 = 5{,}712')} integer triplets (1,939 feasible) independently confirms €4,006.17 is the exact global maximum.
   </div>
+
+  <div class="remember"><b>What to remember:</b> binary and integer variables are the only way to model fixed costs and lots. Exactness is proven by making a relaxation bound (UB) meet a feasible plan (LB).</div>
 
   <!-- SECTION 6 -->
   <div class="page-break"></div>
@@ -1037,6 +1139,8 @@ const html = `<!doctype html>
     <li><strong>Use integer &amp; binary variables where decisions have thresholds:</strong> Fixed setup costs, minimum batch sizes, shift activations, and facility openings are structurally invisible to continuous LP/QP/NLP models — even a handful of binary variables frequently deliver the biggest ROI jump.</li>
     <li><strong>Tighten your formulation (Big-M &amp; valid inequalities):</strong> Branch-and-Bound speed depends directly on how close the continuous relaxation is to the integer convex hull. Tightening ${I('n_j \\le N_j^{\\max} y_j')} and adding outer-approximation cuts shrinks the search tree dramatically.</li>
   </ol>
+
+  <div class="remember"><b>What to remember:</b> add realism in the order the data demands, reformulate exactly whenever possible, and always certify the result with a bound.</div>
 
   <div class="footer-note">
     <span><strong>OptiForge</strong> · From LP to Mixed-Integer Optimization (Pyomo / Gurobi Companion)</span>

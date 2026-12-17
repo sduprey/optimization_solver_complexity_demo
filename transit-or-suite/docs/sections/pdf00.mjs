@@ -33,8 +33,8 @@ export const pdf00 = wrapDoc(
       <tr><td class="nowrap">${I('A x \\le b')}</td><td>Système de ${I('m')} inéquations linéaires</td><td>${I('A \\in \\mathbb{R}^{m \\times n}')} est une matrice à ${I('m')} lignes (contraintes) et ${I('n')} colonnes (variables). La ligne ${I('i')} s’écrit ${I('\\sum_{j=1}^n a_{ij} x_j \\le b_i')}.</td></tr>
       <tr><td class="nowrap">${I('\\nabla f(x)')}</td><td>Gradient de ${I('f')} au point ${I('x')}</td><td>Vecteur des dérivées partielles : ${I('\\nabla f(x) = \\left(\\frac{\\partial f}{\\partial x_1}(x), \\dots, \\frac{\\partial f}{\\partial x_n}(x)\\right)^\\top')}. Il indique la direction de plus forte pente ascendante.</td></tr>
       <tr><td class="nowrap">${I('\\nabla^2 f(x)')}</td><td>Matrice Hessienne de ${I('f')} en ${I('x')}</td><td>Matrice symétrique ${I('n \\times n')} des dérivées secondes : ${I('(\\nabla^2 f(x))_{ij} = \\frac{\\partial^2 f}{\\partial x_i \\partial x_j}(x)')}. Elle mesure la courbure de ${I('f')}.</td></tr>
-      <tr><td class="nowrap">${I('\\mathbb{1}[E]')}</td><td>Fonction indicatrice d’un événement ${I('E')}</td><td>Vaut ${I('1')} si la proposition ${I('E')} est vraie, et ${I('0')} sinon. Exemple : ${I('\\mathbb{1}[q > 0] = 1')} dès qu’on lance une production.</td></tr>
-      <tr><td class="nowrap">${I('(u)_+')}</td><td>Partie positive d’un réel ${I('u')}</td><td>${I('(u)_+ = \\max(0, u)')}. Utile pour modéliser un déficit : ${I('(A - R)_+')} vaut le nombre de conducteurs manquants si ${I('A > R')}, et ${I('0')} sinon.</td></tr>
+      <tr><td class="nowrap">${I('\\mathbf{1}[E]')}</td><td>Fonction indicatrice d’un événement ${I('E')}</td><td>Vaut ${I('1')} si la proposition ${I('E')} est vraie, et ${I('0')} sinon. Exemple : ${I('\\mathbf{1}[q > 0] = 1')} dès qu’on lance une production.</td></tr>
+      <tr><td class="nowrap">${I('(u)_+')}</td><td>Partie positive d’un réel ${I('u')}</td><td>${I('(u)_+ = \\max(0, u)')}. Utile pour modéliser un déficit : avec ${I('A')} absences et ${I('R')} réservistes, ${I('(A - R)_+')} vaut le nombre de postes non couverts si ${I('A > R')}, et ${I('0')} sinon.</td></tr>
       <tr><td class="nowrap">${I('\\arg\\min_{x \\in \\mathcal{F}} f(x)')}</td><td>Ensemble des minimiseurs</td><td>L’ensemble des vecteurs ${I('x^* \\in \\mathcal{F}')} qui atteignent la valeur minimale ${I('\\min_{x \\in \\mathcal{F}} f(x)')}.</td></tr>
       <tr><td class="nowrap">${I('\\forall,\\; \\exists,\\; \\iff,\\; \\lfloor u \\rfloor,\\; \\lceil u \\rceil')}</td><td>Quantificateurs &amp; arrondis</td><td>${I('\\forall')} = « pour tout » ; ${I('\\exists')} = « il existe » ; ${I('\\iff')} = « si et seulement si » ; ${I('\\lfloor u \\rfloor')} = entier inférieur (ex. ${I('\\lfloor 2.7 \\rfloor = 2')}) ; ${I('\\lceil u \\rceil')} = entier supérieur (ex. ${I('\\lceil 2.1 \\rceil = 3')}).</td></tr>
     </tbody>
@@ -64,16 +64,38 @@ export const pdf00 = wrapDoc(
     <p style="margin-bottom:0;">
       L’intersection d’un nombre fini de demi-espaces forme un <strong>polyèdre convexe</strong> ${I('\\mathcal{P} = \\{x \\in \\mathbb{R}^n : Ax \\le b,\\; x \\ge 0\\}')}
       (un polygone en 2D). Les lignes de niveau de l’objectif ${I('c^\\top x = z')} sont des hyperplans parallèles que l’on pousse dans la direction
-      ${I('-c')} jusqu’au dernier point de contact avec ${I('\\mathcal{P}')}. Conséquence fondamentale (<strong>Théorème Fondamental de la PL</strong>) :
+      ${I('-c')} (minimisation ; direction ${I('+c')} pour une maximisation) jusqu’au dernier point de contact avec ${I('\\mathcal{P}')}. Conséquence fondamentale (<strong>Théorème Fondamental de la PL</strong>) :
       si le LP admet un optimum fini, alors <em>au moins un sommet</em> (point extrême) du polyèdre ${I('\\mathcal{P}')} est optimal ! C’est ce que
       parcourt l’algorithme du <strong>Simplexe</strong> de sommet en sommet.
     </p>
   </div>
 
+  <div class="box box-amber">
+    <div class="box-title">Exemple fil rouge (notebook 00, Section 1) : trouver l’optimum en listant les sommets</div>
+    <p style="margin-bottom:4px;">
+      Une usine choisit ${I('x_1, x_2 \\ge 0')} (quantités de deux produits) pour maximiser le profit ${I('3x_1 + 2x_2')} sous
+      (M1) ${I('x_1 + x_2 \\le 4')} et (M2) ${I('2x_1 + x_2 \\le 6')} (heures disponibles sur deux machines). En 2D, un <strong>sommet</strong> est
+      l’intersection de deux des quatre droites ${I('x_1 = 0')}, ${I('x_2 = 0')}, (M1), (M2), <em>à condition</em> qu’elle respecte les deux autres contraintes :
+    </p>
+    <ul style="margin-bottom:4px;">
+      <li>${I('x_1 = 0,\\ x_2 = 0')} : ${I('(0,0)')}, profit ${I('0')} ;
+        ${I('x_2 = 0')} et (M2) : ${I('(3,0)')}, profit ${I('9')} ;
+        ${I('x_1 = 0')} et (M1) : ${I('(0,4)')}, profit ${I('8')}.</li>
+      <li>(M1) et (M2) : en soustrayant (M1) de (M2), ${I('x_1 = 6 - 4 = 2')}, puis ${I('x_2 = 4 - 2 = 2')} : ${I('(2,2)')}, profit ${I('3 \\cdot 2 + 2 \\cdot 2 = \\mathbf{10}')}.</li>
+      <li>Les intersections ${I('(4,0)')} (${I('x_2 = 0')} et M1) et ${I('(0,6)')} (${I('x_1 = 0')} et M2) ne sont <em>pas</em> des sommets : ${I('2 \\cdot 4 = 8 > 6')} viole (M2) et ${I('0 + 6 > 4')} viole (M1).</li>
+    </ul>
+    <p style="margin-bottom:0;">L’optimum est donc ${I('x^* = (2,2)')}, ${I('z^* = 10')}, exactement ce que trace et calcule le notebook.</p>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">Un LP optimise une fonction linéaire sur un polyèdre convexe. S’il a un optimum fini (et que le polyèdre a au moins un sommet, ce qui est le cas avec ${I('x \\ge 0')}), un sommet est optimal : il suffit de chercher parmi un nombre fini de points, ce que fait le Simplexe.</p>
+  </div>
+
   <h2><span class="num-tag">2.</span> La Convexité : Frontière Exacte entre « Facile » et « Difficile »</h2>
   <p>
     En optimisation, la vraie frontière de complexité n’est pas « linéaire vs non linéaire », mais <strong>convexe vs non convexe</strong>.
-    Un problème convexe se résout de façon <em>exacte et globale</em> en temps polynomial ; un problème non convexe (notamment entier) peut
+    Dans un problème convexe, tout optimum local est global (Théorème 1), et les grandes classes convexes (LP, QP convexe, cônes du second ordre) se résolvent en temps polynomial ; un problème non convexe (notamment entier) peut
     posséder une multitude de pièges locaux où un algorithme naïf reste bloqué.
   </p>
 
@@ -98,11 +120,11 @@ export const pdf00 = wrapDoc(
     </li>
     <li><strong>Caractérisation d’ordre 1 (si ${I('f')} est différentiable — le plan tangent est toujours en dessous de la courbe) :</strong>
       ${D(`f \\text{ est convexe} \\iff \\forall x, y \\in \\mathcal{F},\\qquad f(y) \\;\\ge\\; f(x) + \\nabla f(x)^\\top (y - x).`)}
-      <em>Pourquoi ?</em> Pour ${I('t \\in ]0, 1]')}, la définition d’ordre 0 donne ${I('f(x + t(y-x)) = f((1-t)x + t y) \\le (1-t)f(x) + t f(y)')}.
+      <em>Pourquoi ?</em> Pour ${I('t \\in ]0, 1]')}, la définition d’ordre 0 avec ${I('\\lambda = 1 - t')} donne ${I('f(x + t(y-x)) = f((1-t)x + t y) \\le (1-t)f(x) + t f(y)')}.
       En soustrayant ${I('f(x)')} puis en divisant par ${I('t > 0')}, on obtient ${I('\\frac{f(x + t(y-x)) - f(x)}{t} \\le f(y) - f(x)')}.
       En faisant tendre ${I('t \\to 0^+')}, le membre de gauche converge vers la dérivée directionnelle ${I('\\nabla f(x)^\\top(y-x)')}, ce qui établit l’inégalité !
     </li>
-    <li><strong>Caractérisation d’ordre 2 (si ${I('f')} est deux fois continûment différentiable ${I('C^2')}) :</strong>
+    <li><strong>Caractérisation d’ordre 2 (si ${I('f')} est deux fois continûment différentiable ${I('C^2')} sur un ouvert convexe ${I('\\mathcal{F}')}) :</strong>
       ${D(`f \\text{ est convexe} \\iff \\forall x \\in \\mathcal{F},\\quad \\nabla^2 f(x) \\succeq 0 \\quad \\Big(\\text{c.-à-d. } \\forall d \\in \\mathbb{R}^n,\\; d^\\top \\nabla^2 f(x)\\, d \\ge 0\\Big).`)}
       En dimension 1, cela se réduit simplement à ${I("f''(x) \\ge 0")} (la dérivée première est croissante : la courbe tourne sa concavité vers le haut, comme un bol).
       En dimension ${I('n')}, cela signifie que la courbure est positive ou nulle dans <em>toutes</em> les directions ${I('d')} (toutes les valeurs propres de la matrice symétrique ${I('\\nabla^2 f(x)')} sont ${I('\\ge 0')}).
@@ -129,6 +151,27 @@ export const pdf00 = wrapDoc(
       </li>
       <li><strong>Contradiction :</strong> Nous venons de trouver un point ${I('z(\\lambda) \\in \\mathcal{F}')} à distance ${I('\\le \\varepsilon')} de ${I('x^*')} tel que ${I('f(z(\\lambda)) < f(x^*)')}, ce qui contredit l’hypothèse que ${I('x^*')} est un minimum local ! Donc aucun tel ${I('y')} n’existe : ${I('x^*')} est un <strong>minimum global</strong>. ${I('\\blacksquare')}</li>
     </ol>
+  </div>
+
+  <div class="box box-amber">
+    <div class="box-title">Exemple chiffré : tester la convexité par les valeurs propres (notebook 00, Section 2)</div>
+    <p style="margin-bottom:4px;">
+      <strong>Pourquoi les valeurs propres ?</strong> Une matrice symétrique ${I('H')} se diagonalise en ${I('H = P \\Lambda P^\\top')} avec ${I('P')} orthogonale
+      et ${I('\\Lambda = \\mathrm{diag}(\\lambda_1, \\dots, \\lambda_n)')}. En posant ${I('v = P^\\top d')} : ${I('d^\\top H d = v^\\top \\Lambda v = \\sum_k \\lambda_k v_k^2')}.
+      Cette somme est ${I('\\ge 0')} pour tout ${I('d')} si et seulement si tous les ${I('\\lambda_k \\ge 0')}.
+    </p>
+    <ul style="margin-bottom:0;">
+      <li><strong>Bol convexe :</strong> ${I('Q(x_1, x_2) = 2x_1^2 + 2x_1 x_2 + 3x_2^2')}. Dérivées secondes : ${I('\\partial^2_{x_1 x_1} Q = 4')}, ${I('\\partial^2_{x_1 x_2} Q = 2')}, ${I('\\partial^2_{x_2 x_2} Q = 6')}, donc
+        ${I('H = \\begin{pmatrix} 4 & 2 \\\\ 2 & 6 \\end{pmatrix}')}. Polynôme caractéristique : ${I('(4-\\lambda)(6-\\lambda) - 2^2 = \\lambda^2 - 10\\lambda + 20 = 0')}, d’où
+        ${I('\\lambda = 5 \\mp \\sqrt{5} \\approx 2.764 \\text{ et } 7.236')} : les deux sont ${I('> 0')}, ${I('Q')} est strictement convexe.</li>
+      <li><strong>Point-selle :</strong> ${I('H = \\begin{pmatrix} 4 & 6 \\\\ 6 & 2 \\end{pmatrix}')} donne ${I('\\lambda^2 - 6\\lambda - 28 = 0')}, soit ${I('\\lambda = 3 \\mp \\sqrt{37} \\approx -3.083 \\text{ et } 9.083')}.
+        Une valeur propre est négative : la fonction n’est pas convexe. Vérification directe avec ${I('d = (1, -1)')} : ${I('d^\\top H d = 4 - 2 \\cdot 6 + 2 = -6 < 0')}.</li>
+    </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">Convexe = la corde reste au-dessus de la courbe ; pour une fonction ${I('C^2')}, il suffit de vérifier que la Hessienne n’a que des valeurs propres ${I('\\ge 0')}. Dans un problème convexe (ensemble et fonction convexes), un algorithme de descente ne peut pas rester piégé dans un minimum local non global.</p>
   </div>
 
   <h2><span class="num-tag">3.</span> Dualité en Programmation Linéaire : Théorèmes et Sens Économique</h2>
@@ -211,7 +254,15 @@ export const pdf00 = wrapDoc(
         être saturées à l’égalité : ${I('y_1^* + 2y_2^* = 3')} et ${I('y_1^* + y_2^* = 2')}, ce qui donne immédiatement ${I('y_2^* = 1')} et ${I('y_1^* = 1')}.</li>
       <li><strong>Vérification Dualité Forte :</strong> ${I('b^\\top y^* = 4(1) + 6(1) = \\mathbf{10} = c^\\top x^*')} ! De plus, ${I('y_1^* = 1')} signifie qu’une heure
         supplémentaire sur la machine M1 (passer de 4 à 5) augmente le profit optimal de exactement <strong>+1 €</strong> (vérifions : nouveau sommet ${I('x_1=1, x_2=4')}, profit ${I('3(1)+2(4) = 11 = 10 + 1')} !).</li>
+      <li><strong>Domaine de validité du prix dual :</strong> ${I('y_1^*')} reste égal à ${I('1')} tant que le même sommet (M1 et M2 saturées) reste optimal.
+        Ce sommet vaut ${I('x(b_1) = (6 - b_1,\\; 2b_1 - 6)')} ; il est réalisable pour ${I('3 \\le b_1 \\le 6')}, et le profit y vaut ${I('10 + (b_1 - 4)')}.
+        Pour ${I('b_1 = 7')}, l’optimum devient ${I('(0, 6)')} (profit ${I('12')}), M1 n’est plus saturée (${I('6 < 7')}) et ${I('y_1^* = 0')}, comme l’annoncent les écarts complémentaires.</li>
     </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">Tout ${I('y')} dual réalisable donne une borne ${I('b^\\top y \\ge c^\\top x')} (dualité faible) ; à l’optimum les deux valeurs sont égales (dualité forte). ${I('y_i^*')} est le gain par unité de ressource ${I('i')} supplémentaire, valable sur un intervalle ; une ressource non saturée a un prix nul.</p>
   </div>
 
   <div class="page-break"></div>
@@ -254,7 +305,7 @@ export const pdf00 = wrapDoc(
         ${D(`\\mathcal{L}(x, \\lambda^*, \\nu^*) \\;\\ge\\; \\mathcal{L}(x^*, \\lambda^*, \\nu^*) + \\underbrace{\\nabla_x \\mathcal{L}(x^*, \\lambda^*, \\nu^*)^\\top}_{=\\;0 \\text{ par KKT 1}} (x - x^*) \\;=\\; \\mathcal{L}(x^*, \\lambda^*, \\nu^*).`)}
       </li>
       <li><strong>Évaluation au point ${I('x^*')} :</strong> Par KKT 4 (${I('\\lambda_i^* g_i(x^*) = 0')}) et KKT 2 (${I('h_k(x^*) = 0')}), tous les termes de pénalité s’annulent exactement : ${I('\\mathcal{L}(x^*, \\lambda^*, \\nu^*) = f(x^*)')}.</li>
-      <li><strong>Majoration au point ${I('x')} :</strong> Puisque ${I('x')} est réalisable (${I('g_i(x) \\le 0')}, ${I('h_k(x) = 0')}) et que ${I('\\lambda_i^* \\ge 0')}, on a ${I('\\lambda_i^* g_i(x) \\le 0')} pour tout ${I('i')}, d’où ${I('\\mathcal{L}(x, \\lambda^*, \\nu^*) = f(x) + \\sum_i \\lambda_i^* g_i(x) \\le f(x)')}.</li>
+      <li><strong>Majoration au point ${I('x')} :</strong> Puisque ${I('x')} est réalisable (${I('g_i(x) \\le 0')}, ${I('h_k(x) = 0')}) et que ${I('\\lambda_i^* \\ge 0')}, on a ${I('\\lambda_i^* g_i(x) \\le 0')} pour tout ${I('i')} et ${I('\\nu_k^* h_k(x) = 0')}, d’où ${I('\\mathcal{L}(x, \\lambda^*, \\nu^*) = f(x) + \\sum_i \\lambda_i^* g_i(x) + \\sum_k \\nu_k^* h_k(x) \\le f(x)')}.</li>
     </ol>
     <p style="margin-bottom:0;">
       En combinant (2), (3) et (4) : ${I('f(x) \\ge \\mathcal{L}(x, \\lambda^*, \\nu^*) \\ge \\mathcal{L}(x^*, \\lambda^*, \\nu^*) = f(x^*)')}. Donc ${I('x^*')} est un <strong>minimum global</strong> ! ${I('\\blacksquare')}
@@ -270,7 +321,13 @@ export const pdf00 = wrapDoc(
       <strong>Cas 1 (${I('\\lambda = 0')}) :</strong> donne ${I('u = 3')}, qui viole ${I('u \\le 2')} (rejeté).
       <strong>Cas 2 (${I('\\lambda > 0')}) :</strong> par complémentarité ${I('\\lambda(u-2)=0')}, on doit avoir ${I('u^* = 2')}, d’où ${I('\\lambda^* = 2(3 - 2) = 2 > 0')}.
       Toutes les conditions KKT sont satisfaites : ${I('u^* = 2')} est l’unique minimum global.
+      <em>Lecture « forces » :</em> en ${I('u^* = 2')}, la pente pousse vers la droite avec la force ${I("-f'(2) = 2")}, et le mur repousse vers la gauche avec la force ${I("-\\lambda^* g'(2) = -2")} : elles s’annulent.
     </p>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">En convexe, KKT est <strong>suffisant</strong> (Théorème 4). Il n’est <strong>nécessaire</strong> qu’avec une condition de qualification des contraintes (par exemple Slater : il existe ${I('\\bar x')} avec ${I('g_i(\\bar x) < 0')} pour tout ${I('i')}, ou gradients actifs linéairement indépendants). ${I('\\lambda_i^*')} joue le rôle d’un prix dual : il vaut ${I('0')} si la contrainte n’est pas active.</p>
   </div>
 
   <h2><span class="num-tag">5.</span> Programmation Entière (MILP), Enveloppe Convexe et Branch-and-Bound</h2>
@@ -317,7 +374,7 @@ export const pdf00 = wrapDoc(
     6. <strong>Branchement (Partition exacte) :</strong> Choisir une variable fractionnaire x_j* ∉ ℤ et créer deux sous-problèmes disjoints :<br/>
        &nbsp;&nbsp;&nbsp;&nbsp;v_gauche : ajouter contrainte x_j ≤ ⌊x_j*⌋  &nbsp;&nbsp;|&nbsp;&nbsp;  v_droite : ajouter contrainte x_j ≥ ⌈x_j*⌉.<br/>
        &nbsp;&nbsp;&nbsp;&nbsp;(L’intervalle ouvert ]⌊x_j*⌋, ⌈x_j*⌉[ ne contient aucun entier : aucune solution entière n’est perdue !)<br/>
-    7. Quand Q = ∅ (ou quand l’écart d’optimalité (z_UB - z_LB)/|z_LB| ≤ tol), RETOURNER x* (Optimum global certifié !).
+    7. Quand Q = ∅ (ou quand l’écart d’optimalité (Z_UB - z_LB)/|z_LB| ≤ tol, où Z_UB = max des z_UB(v) des nœuds encore ouverts), RETOURNER x* (Optimum global certifié !).
   </div>
 
   <div class="box box-emerald">
@@ -335,6 +392,11 @@ export const pdf00 = wrapDoc(
       <li><strong>File vide → Terminaison :</strong> ${I('x^* = (10, 0)')} est <strong>prouvé optimum global</strong> en seulement 3 nœuds LP !
         En production, Gurobi ajoute en plus des <em>plans coupants</em> (<strong>Branch-and-Cut</strong>, ex. coupes de Gomory ou coupes de cliques) à chaque nœud pour resserrer ${I('\\mathcal{F}_{\\text{LP}}')} avant de brancher.</li>
     </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">La relaxation LP donne une borne optimiste (${I('z_{\\text{LP}} \\ge z_{\\text{IP}}')} en maximisation) mais arrondir sa solution peut être infaisable. Branch-and-Bound partitionne le problème (${I('x_j \\le \\lfloor x_j^* \\rfloor')} ou ${I('x_j \\ge \\lceil x_j^* \\rceil')}) et élague tout nœud infaisable, dominé (${I('z_{\\text{UB}} \\le z_{\\text{LB}}')}) ou entier. Plus la formulation est serrée, moins il y a de nœuds.</p>
   </div>
 
   <h2><span class="num-tag">6.</span> Cartographie des 5 Chantiers Transport Public (DS #1 à DS #6)</h2>
@@ -387,7 +449,7 @@ export const pdf00 = wrapDoc(
       <li><strong>Piège 1 — Optimiser sur la moyenne (« Flaw of Averages ») :</strong> Remplacer les aléas (météo, absences) par leur moyenne surestime systématiquement la performance (Inégalité de Jensen, prouvée dans la Monographie 03) et crée des plans fragiles.</li>
       <li><strong>Piège 2 — Confondre « profit promis par le modèle » et « profit réel » :</strong> Un modèle LP trop simplifié qui ignore les coûts fixes, les lots entiers ou la congestion peut afficher le plus haut objectif théorique tout en perdant de l’argent sur le terrain.</li>
       <li><strong>Piège 3 — Utiliser des Big-${I('M')} arbitraires (${I('10^6')}) :</strong> Un Big-${I('M')} trop grand détruit la relaxation LP, rend l’arbre de Branch-and-Bound exponentiel et crée des instabilités numériques en virgule flottante.</li>
-      <li><strong>Piège 4 — Déconnecter le ML de l’optimisation :</strong> Entraîner un modèle d’absentéisme avec une erreur quadratique (MSE, qui prédit la moyenne P50) alors que le coût d’une annulation de tramway vaut 5 fois celui d’un réserviste entraîne un sous-effectif chronique (Monographie 05).</li>
+      <li><strong>Piège 4 — Déconnecter le ML de l’optimisation :</strong> Entraîner un modèle d’absentéisme avec une erreur quadratique (MSE, qui prédit l’espérance conditionnelle, proche du P50 pour une loi symétrique) alors que le coût d’une annulation de tramway vaut 5 fois celui d’un réserviste (quantile optimal ${I('5/(5+1) \\approx')} P83) entraîne un sous-effectif chronique (Monographie 05).</li>
     </ul>
   </div>
 

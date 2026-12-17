@@ -345,8 +345,8 @@ export const WeatherRobustModule: React.FC = () => {
       <MathStrip
         title="DS #4 · Two-Stage Stochastic & Robust Transport Formulation"
         orClass="Stochastic / Min-Max Regret / CVaR"
-        latex={String.raw`\max_{x \in \mathcal{X}}\; (1-\lambda)\sum_{\omega \in \Omega} p_\omega\, Q(x,\omega) \;+\; \lambda \min_{\omega \in \Omega} Q(x,\omega) \quad \text{where}\quad Q(x,\omega) = \max_{y_\omega \in \mathcal{Y}(x,\omega)} \text{ServedPax}(x, y_\omega, \omega)`}
-        caption="First-stage fleet mix x is chosen before weather ω is realized; second-stage recourse y_ω reroutes shuttles after disruption. λ trades expected service against worst-case climate resilience."
+        latex={String.raw`\max_{x \in \mathcal{X}}\; (1-\lambda)\sum_{\omega \in \Omega} p_\omega\, Q(x,\omega) \;+\; \lambda \Big(0.65 \min_{\omega \in \Omega} Q(x,\omega) - 0.35 \max_{\omega \in \Omega}\big(Q^*(\omega) - Q(x,\omega)\big)\Big) \quad \text{where}\quad Q(x,\omega) = \max_{y_\omega \in \mathcal{Y}(x,\omega)} \text{ServedPax}(x, y_\omega, \omega)`}
+        caption="First-stage fleet mix x is chosen before weather ω is realized; second-stage recourse y_ω reroutes shuttles after disruption. λ trades expected service against worst-case service and maximum regret (Q*(ω) = best service achievable in scenario ω); a small operating-cost tie-breaker is also applied."
       />
     </div>
   );

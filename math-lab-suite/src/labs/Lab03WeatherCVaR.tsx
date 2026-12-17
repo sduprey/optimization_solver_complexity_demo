@@ -5,10 +5,10 @@ import { FormulaCard, NotationAccordion, NotationItem, SliderControl, SubTabBar,
 const NOTATIONS_03: NotationItem[] = [
   { symbol: 'x = (x_{\\mathrm{T}}, x_{\\mathrm{E}}, x_{\\mathrm{N}})^\\top', domain: '\\mathcal{X} \\subset \\mathbb{Z}_+^3', meaning: 'Décision d’Étape 1 (« ici et maintenant ») : flotte Tram / E-Bus / Navettes sous Σ x_k ≤ B = 40.' },
   { symbol: '\\omega \\in \\Omega,\\; p_\\omega', domain: '\\sum p_\\omega = 1', meaning: 'Scénario météo réalisé {Clair, Canicule, Gel, Crue} et sa probabilité.' },
-  { symbol: 'Q(x, \\omega)', domain: '[0, 100\\%]', meaning: 'Service maximal atteint en Étape 2 après réaffectation optimale y_ω (fonction concave).' },
+  { symbol: 'Q(x, \\omega)', domain: '[0, 100\\%]', meaning: 'Service maximal atteint en Étape 2 après réaffectation optimale y_ω (concave en x ; pas forcément en ω, car la météo change les rendements).' },
   { symbol: '\\mathrm{WS},\\; \\mathrm{RP},\\; \\mathrm{EEV}', domain: '\\text{Indicateurs}', meaning: 'Wait-and-See (info parfaite), Recourse Problem (stochastique), et solution déterministe évaluée.' },
   { symbol: '\\mathrm{VSS},\\; \\mathrm{EVPI}', domain: '\\ge 0', meaning: 'Valeur de la Solution Stochastique (RP − EEV) et Valeur de l’Information Parfaite (WS − RP).' },
-  { symbol: '\\pi_\\omega \\ge 0,\\; r_\\omega,\\; \\theta_\\omega', domain: '\\text{Benders}', meaning: 'Prix duaux du sous-problème ω, rayon extrême de Farkas et variable épigraphe du Maître.' },
+  { symbol: '\\pi_\\omega \\ge 0,\\; r_\\omega,\\; \\theta_\\omega', domain: '\\text{Benders}', meaning: 'Prix duaux du sous-problème ω, rayon extrême de Farkas et variable du Maître majorant Q(x, ω) (hypographe, on maximise).' },
   { symbol: '\\alpha,\\; \\eta,\\; v_\\omega \\ge 0', domain: '\\text{CVaR}', meaning: 'Niveau de confiance (85%), seuil libre (η* = VaR_α), déficit de queue (η − Q)_+.' },
 ];
 
@@ -22,21 +22,38 @@ const CAP: Record<Scen, [[number, number], [number, number], [number, number]]> 
 };
 const DEM: [number, number] = [62.0, 38.0];
 
-// Fast exact Stage-2 recourse LP for 3 modes on 2 corridors (assign highest comparative advantage on C1 first)
+// Exact Stage-2 recourse LP for 3 modes on 2 corridors.
+// LP duality: with capacity prices (mu1, mu2), each mode goes to the corridor maximising mu_c * cap_kc, so an optimal
+// split sends a prefix of the modes sorted by cap1/cap2 (descending) to Corridor 1. The service as a function of the
+// amount t of sorted fleet sent to C1 is piecewise linear: evaluating all its breakpoints gives the exact LP optimum.
 function evalRecourse(x: [number, number, number], cap: [[number, number], [number, number], [number, number]]): number {
-  // Sort modes by c1 / c2 descending to assign to Corridor 1 up to DEM[0], rest to Corridor 2
   const idx = [0, 1, 2].sort((i, j) => cap[j][0] / cap[j][1] - cap[i][0] / cap[i][1]);
-  let rem1 = DEM[0];
-  let s1 = 0;
-  let s2 = 0;
+  const served = (t: number) => {
+    let rem = t;
+    let c1 = 0;
+    let c2 = 0;
+    for (const k of idx) {
+      const a = Math.min(x[k], Math.max(0, rem));
+      rem -= a;
+      c1 += a * cap[k][0];
+      c2 += (x[k] - a) * cap[k][1];
+    }
+    return Math.min(DEM[0], c1) + Math.min(DEM[1], c2);
+  };
+  const ts = [0];
+  let b = 0;
+  let C1 = 0;
+  let C2 = idx.reduce((acc, k) => acc + x[k] * cap[k][1], 0);
   for (const k of idx) {
-    const use1 = Math.min(x[k], rem1 / cap[k][0]);
-    s1 += use1 * cap[k][0];
-    rem1 -= use1 * cap[k][0];
-    const left = x[k] - use1;
-    s2 += left * cap[k][1];
+    for (const t of [b + (DEM[0] - C1) / cap[k][0], b + (C2 - DEM[1]) / cap[k][1]]) {
+      if (t >= b && t <= b + x[k]) ts.push(t); // corridor 1 saturates / corridor 2 leaves saturation inside this segment
+    }
+    b += x[k];
+    C1 += x[k] * cap[k][0];
+    C2 -= x[k] * cap[k][1];
+    ts.push(b);
   }
-  return Math.min(DEM[0], s1) + Math.min(DEM[1], s2);
+  return Math.max(...ts.map(served));
 }
 
 // Enumerate integer fleets xT + xE + xN = 40 (step 2 for sub-millisecond responsiveness -> 231 fleets)
@@ -79,10 +96,11 @@ export const Lab03WeatherCVaR: React.FC = () => {
       }
     }
 
+    // Exact discrete CVaR: F_alpha(eta) is concave piecewise linear with kinks at scenario values -> max at one of them
     const computeCvar = (vals: Record<Scen, number>, a: number) => {
       let best = -Infinity;
       let bestEta = 0;
-      for (let eta = 40; eta <= 100; eta += 0.5) {
+      for (const eta of SCENS.map((w) => vals[w])) {
         let deficit = 0;
         for (const w of SCENS) deficit += probs[w] * Math.max(0, eta - vals[w]);
         const f = eta - deficit / (1 - a);
@@ -196,13 +214,13 @@ export const Lab03WeatherCVaR: React.FC = () => {
               title="Inégalité de Jensen & Chaîne Fondamentale WS ≥ RP ≥ EEV"
               badge="Théorème 1"
               accent="indigo"
-              tex={String.raw`\mathbb{E}_\omega\big[Q(x,\omega)\big] \;\le\; Q\big(x, \mathbb{E}[\omega]\big), \qquad \mathrm{WS} \;\ge\; \mathrm{RP} \;\ge\; \mathrm{EEV}`}
+              tex={String.raw`\underbrace{\mathbb{E}_\omega\big[Q(x,\omega)\big] \;\le\; Q\big(x, \mathbb{E}[\omega]\big)}_{\text{si } Q(x,\cdot) \text{ concave}}, \qquad \underbrace{\mathrm{WS} \;\ge\; \mathrm{RP} \;\ge\; \mathrm{EEV}}_{\text{toujours}}`}
               liveTex={String.raw`\begin{aligned}
-\text{Illusion moyenne } Q(x_{\mathrm{det}}, \mathbb{E}[\omega]) &= ${stochStats.qDetOnAvg.toFixed(1)}\% \;>\; \mathrm{EEV} = ${stochStats.eev.toFixed(1)}\% \\
+\text{Promesse moyenne } Q(x_{\mathrm{det}}, \mathbb{E}[\omega]) &= ${stochStats.qDetOnAvg.toFixed(1)}\% \;${stochStats.qDetOnAvg >= stochStats.eev ? '\\ge' : '<'}\; \mathrm{EEV} = ${stochStats.eev.toFixed(1)}\% \\
 \mathrm{WS} = ${stochStats.ws.toFixed(1)}\% \;\ge\; \mathrm{RP} = ${stochStats.rp.toFixed(1)}\% &\ge \mathrm{EEV} = ${stochStats.eev.toFixed(1)}\% \implies \mathrm{VSS} = +${(stochStats.rp - stochStats.eev).toFixed(1)}\,\text{pts}
 \end{aligned}`}
               proofSteps={[
-                String.raw`\text{Soit } g \in \partial_\omega Q(x, \bar{\omega}) \text{ un sur-gradient de } Q \text{ concave : } Q(x,\omega) \le Q(x,\bar{\omega}) + g^\top(\omega - \bar{\omega}).`,
+                String.raw`\text{Si } Q(x,\cdot) \text{ est concave (vrai si l'aléa est dans le second membre ; non garanti ici, la météo change les rendements), soit } g \in \partial_\omega Q(x, \bar{\omega}) : Q(x,\omega) \le Q(x,\bar{\omega}) + g^\top(\omega - \bar{\omega}).`,
                 String.raw`\text{En prenant l'espérance : } \mathbb{E}[Q(x,\omega)] \le Q(x,\bar{\omega}) + g^\top(\mathbb{E}[\omega]-\bar{\omega}) = Q(x,\mathbb{E}[\omega]) \text{ (Jensen !).}`,
                 String.raw`\forall x,\omega : Q(x,\omega) \le \max_{x'} Q(x',\omega) \implies \mathrm{RP} \le \mathrm{WS} \text{ et } x_{\mathrm{det}}^* \in \mathcal{X} \implies \mathrm{EEV} \le \mathrm{RP}. \;\blacksquare`,
               ]}

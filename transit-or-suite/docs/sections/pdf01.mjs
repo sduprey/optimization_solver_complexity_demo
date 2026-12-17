@@ -44,10 +44,22 @@ export const pdf01 = wrapDoc(
     </tbody>
   </table>
 
+  <div class="box box-amber">
+    <div class="box-title">Instance fil rouge (notebook 01, Section 2)</div>
+    <p style="margin-bottom:0;">
+      ${I('|D| = 12')} conducteurs, ${I('H = 14')} jours. Demande en semaine : ${I('R_{t,\\text{M}} = R_{t,\\text{J}} = 3')}, ${I('R_{t,\\text{N}} = 2')} ; le week-end : ${I('2, 2, 1')}.
+      Soit ${I('10 \\times 8 + 4 \\times 5 = 100')} postes de 8 h à couvrir. Coûts : ${I('180')} € (M), ${I('195')} € (J), ${I('250')} € (N), ${I('+45')} € le week-end,
+      plus une préférence individuelle de 0 à 11 €. Avec ${I('\\lambda_{\\text{eq}} = 60')} €/h, l’optimum coûte ${I('21\\,367')} € de salaires et donne
+      ${I('W_{\\max} - W_{\\min} = 72 - 64 = 8')} h (voir 2.3 : on ne peut pas faire mieux sans payer des postes inutiles).
+    </p>
+  </div>
+
   <h2><span class="num-tag">2.</span> Modèle Direct (ILP Compact) : Construction Rigoureuse de Chaque Contrainte</h2>
   <p>
     La première approche consiste à écrire directement le problème sous forme d’un <strong>Programme Linéaire en Nombres Entiers (ILP)</strong>
-    portant sur les variables binaires ${I('x_{i,t,s}')} :
+    portant sur les variables binaires ${I('x_{i,t,s}')}. <em>Lecture ligne par ligne :</em> (1) chaque conducteur a exactement un poste par jour (le repos R compte comme un poste) ;
+    (2) chaque poste travaillé est couvert ; (3)–(4) repos de 11 h entre deux jours ; (5) pas plus de 5 jours de travail d’affilée ;
+    (6) un bloc de 2 jours de repos par semaine ; (7) ${I('W_{\\max}')} et ${I('W_{\\min}')} encadrent la charge de chaque conducteur.
   </p>
   ${D(`\\begin{aligned}
     \\min_{x, u, W} \\quad & \\sum_{i \\in D} \\sum_{t \\in T} \\sum_{s \\in S} c_{i,t,s}\\, x_{i,t,s} \\;+\\; \\lambda_{\\text{eq}}\\, (W_{\\max} - W_{\\min}) \\\\[4pt]
@@ -73,6 +85,10 @@ export const pdf01 = wrapDoc(
     <li><strong>Journée (finit à 20h00 à J) → Matin (débute à 05h00 à J+1) :</strong> repos = <strong>9 heures</strong> ${I('< 11\\text{h}')} → <em>Interdit</em>.</li>
     <li><strong>Nuit (finit à 04h00 à J+1) → Nuit (débute à 20h00 à J+1) :</strong> repos = <strong>16 heures</strong> ${I('\\ge 11\\text{h}')} → <em>Autorisé</em>.</li>
   </ul>
+  <p>
+    <em>Méthode de calcul :</em> repos = (début du poste du lendemain ${I('+ 24')}) ${I('-')} (fin du poste du jour), en comptant la fin de Nuit à ${I('28')} h (04h00 du lendemain).
+    Toutes les autres transitions sont légales : M→M, J→J et N→N (16 h), M→J (23 h), J→N (24 h), M→N (31 h). Seules N→M, N→J et J→M sont interdites.
+  </p>
 
   <div class="box-flow box-sky">
     <div class="box-title">Démonstration rigoureuse : pourquoi la Coupe de Clique (3) écrase les inégalités naïves par paires</div>
@@ -90,6 +106,9 @@ export const pdf01 = wrapDoc(
       ${I('0.5 + 0.5 + 0.5 = 1.5 > 1')} !
       Ainsi, la contrainte de clique (3) retranche strictement des sommets fractionnaires du polyèdre LP (${I('\\mathcal{F}_{\\text{LP}}^{\\text{clique}} \\subsetneq \\mathcal{F}_{\\text{LP}}^{\\text{paires}}')})
       tout en gardant exactement les mêmes points entiers : la borne LP est plus serrée et Branch-and-Bound explore beaucoup moins de nœuds. ${I('\\blacksquare')}
+      <br/><em>D’où vient la clique ?</em> En additionnant (3a), (3b) et l’unicité : ${I('2\\,(x_{i,t,\\text{N}} + x_{i,t+1,\\text{M}} + x_{i,t+1,\\text{J}}) \\le 3')}, soit une somme ${I('\\le 1.5')}.
+      Pour des variables entières la somme est entière, donc ${I('\\le \\lfloor 1.5 \\rfloor = 1')} : c’est une <strong>coupe de Chvátal–Gomory</strong>, que le LP ne « voit » pas seul.
+      Le notebook le vérifie : en maximisant la somme des trois variables, la relaxation par paires renvoie ${I('(0.5, 0.5, 0.5)')} (valeur 1,5), la clique renvoie une valeur 1,0 avec un sommet entier.
     </p>
   </div>
 
@@ -104,7 +123,7 @@ export const pdf01 = wrapDoc(
   </p>
   <p>
     <strong>Repos hebdomadaire légal de 35 heures consécutives :</strong> Deux jours de repos consécutifs (${I('x_{i,t,\\text{R}} = 1')} <strong>ET</strong>
-    ${I('x_{i,t+1,\\text{R}} = 1')}) garantissent au minimum ${I('48\\text{h} \\ge 35\\text{h}')} de repos continu (même après un poste de Nuit).
+    ${I('x_{i,t+1,\\text{R}} = 1')}) garantissent au minimum ${I('49\\text{h} \\ge 35\\text{h}')} de repos continu (pire cas : fin de Nuit à 04h00 le jour ${I('t')}, reprise en Matin à 05h00 le jour ${I('t+2')}, soit ${I('20 + 24 + 5 = 49')} h).
     En programmation linéaire, on ne peut pas écrire le produit non linéaire ${I('u_{i,t} = x_{i,t,\\text{R}} \\cdot x_{i,t+1,\\text{R}}')}.
     On le <strong>linéarise exactement</strong> par trois inégalités linéaires (dites <em>inégalités de Fortet / McCormick</em>) :
   </p>
@@ -125,7 +144,12 @@ export const pdf01 = wrapDoc(
     <em>Remarque subtile :</em> dès que les ${I('x')} sont binaires, la variable ${I('u_{i,t}')} est <strong>automatiquement forcée à 0 ou 1</strong>
     même si on la déclare <em>continue</em> dans ${I('[0,1]')} ! On économise ainsi des variables binaires dans l’arbre de Branch-and-Bound.
     Enfin, imposer ${I('\\sum_{t \\in \\text{Sem}_k} u_{i,t} \\ge 1')} garantit au moins un bloc de 2 jours consécutifs de repos par semaine ${I('k')}.
+    Un seul jour de repos ne suffirait pas toujours : Nuit du jour ${I('t-1')} finie à 04h00 le jour ${I('t')}, repos le jour ${I('t')}, Matin à 05h00 le jour ${I('t+1')} : seulement ${I('25')} h.
   </p>
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">Les règles sociales se traduisent en inégalités linéaires sur des binaires : transitions interdites (cliques), fenêtres glissantes (série max), et produits de binaires linéarisés par Fortet (${I('u \\le x,\\ u \\le y,\\ u \\ge x + y - 1')}), exacts dès que ${I('x, y \\in \\{0,1\\}')}.</p>
+  </div>
 
   <h3>2.3. Preuve d’exactitude de la linéarisation de l’équité Min-Max (7)</h3>
   <p>
@@ -136,6 +160,12 @@ export const pdf01 = wrapDoc(
     Or l’objectif minimise ${I('+\\lambda_{\\text{eq}}(W_{\\max} - W_{\\min})')} avec ${I('\\lambda_{\\text{eq}} > 0')} : il pousse donc
     ${I('W_{\\max}')} vers le bas jusqu’à sa plus petite valeur admissible (${I('W_{\\max}^* = \\max_i W_i')}) et ${I('W_{\\min}')} vers le haut
     jusqu’à sa plus grande valeur admissible (${I('W_{\\min}^* = \\min_i W_i')}). La linéarisation est donc <strong>100% exacte</strong> ! ${I('\\blacksquare')}
+  </p>
+  <p>
+    <strong>Quel écart attendre dans l’instance fil rouge ?</strong> 100 postes pour 12 conducteurs font ${I('100/12 \\approx 8.33')} postes chacun en moyenne.
+    Chaque ${I('W_i')} est un multiple de 8 h ; sans sur-couverture, certains font au plus 8 postes (64 h) et d’autres au moins 9 (72 h), donc ${I('W_{\\max} - W_{\\min} \\ge 8')} h.
+    Égaliser à 9 postes chacun exigerait 108 postes, soit 8 postes inutiles à au moins 180 € (au moins 1 440 €), bien plus que la pénalité ${I('60 \\times 8 = 480')} €.
+    L’écart optimal de 8 h trouvé par le notebook est donc le meilleur possible.
   </p>
 
   <h2><span class="num-tag">3.</span> Industrialisation à Grande Échelle : Décomposition de Dantzig–Wolfe et Génération de Colonnes</h2>
@@ -203,15 +233,31 @@ export const pdf01 = wrapDoc(
     <div class="box-title">Exemple chiffré d’une itération de Génération de Colonnes (calculé à la main)</div>
     <p style="margin-bottom:4px;">
       Imaginons 2 jours (Lundi, Mardi) et un poste Matin requis chaque jour (${I('R_{1,\\text{M}}=1, R_{2,\\text{M}}=1')}), avec un conducteur ${I('i=1')}.
-      Au départ, ${I('\\tilde{\\Omega}_1')} ne contient qu’un planning cher ${I('r_1 = (\\text{M}, \\text{R})')} coûtant 120 € et un planning de secours
-      ${I('r_2 = (\\text{R}, \\text{M})')} coûtant 130 €, plus un conducteur externe factice coûtant 200 € par poste manquant.
+      Au départ, ${I('\\tilde{\\Omega}_1')} ne contient que deux plannings : ${I('r_1 = (\\text{M}, \\text{R})')} coûtant 120 € et
+      ${I('r_2 = (\\text{R}, \\text{M})')} coûtant 130 €, plus un conducteur externe factice coûtant 200 € par poste manquant
+      (variable ${I('e_t \\ge 0')}, d’où la contrainte duale supplémentaire ${I('\\pi_{t,\\text{M}} \\le 200')}). Le RMP choisit ${I('\\theta_{1,r_1} = 1')} et ${I('e_2 = 1')} : coût ${I('120 + 200 = 320')} €.
     </p>
     <ul style="margin-bottom:0;">
-      <li>Le RMP résout et renvoie les prix duaux : ${I('\\pi_{1,\\text{M}}^* = 120\\,\\text{EUR}')}, ${I('\\pi_{2,\\text{M}}^* = 200\\,\\text{EUR}')} (le mardi est couvert par l’externe cher !), et ${I('\\mu_1^* = 0\\,\\text{EUR}')}.</li>
-      <li><strong>Sous-problème de pricing :</strong> On teste le planning légal ${I('r_3 = (\\text{M}, \\text{M})')} qui coûte ${I('c_{1,r_3} = 210\\,\\text{EUR}')} et couvre à la fois Lundi et Mardi (${I('a_{1,\\text{M}}^{r_3} = 1,\\; a_{2,\\text{M}}^{r_3} = 1')}).</li>
-      <li><strong>Calcul exact du coût réduit :</strong> ${I('\\bar{c}_{1,r_3} = 210 - (120 \\times 1 + 200 \\times 1) - 0 = 210 - 320 = \\mathbf{-110\\,\\text{EUR} < 0}')} !</li>
-      <li>Le coût réduit est strictement négatif : ajouter ${I('r_3')} au RMP fait immédiatement chuter le coût global de 320 € à 210 € (gain de 110 €).</li>
+      <li>Le RMP renvoie des prix duaux optimaux, obtenus par écarts complémentaires : ${I('e_2 > 0 \\Rightarrow \\pi_{2,\\text{M}}^* = 200')} (le mardi est couvert par l’externe cher !) ;
+        ${I('\\theta_{1,r_1} > 0 \\Rightarrow \\pi_{1,\\text{M}}^* + \\mu_1^* = 120')} ; et la contrainte duale de ${I('r_2')} impose ${I('\\pi_{2,\\text{M}}^* + \\mu_1^* \\le 130')}, donc ${I('\\mu_1^* \\le -70')}.
+        Le solveur renvoie par exemple ${I('\\mu_1^* = -70')}, ${I('\\pi_{1,\\text{M}}^* = 190')} (valeur duale ${I('190 + 200 - 70 = 320')} € = coût primal ✓).
+        <em>Attention :</em> ${I('\\mu_1^* = 0')} serait faux, car alors ${I('\\pi_{2,\\text{M}}^* + \\mu_1^* = 200 > 130')} violerait la contrainte duale de ${I('r_2')}.</li>
+      <li><strong>Sous-problème de pricing :</strong> On teste le planning légal ${I('r_3 = (\\text{M}, \\text{M})')} qui coûte ${I('c_{1,r_3} = 120 + 130 = 250\\,\\text{EUR}')} et couvre à la fois Lundi et Mardi (${I('a_{1,\\text{M}}^{r_3} = 1,\\; a_{2,\\text{M}}^{r_3} = 1')}).</li>
+      <li><strong>Calcul exact du coût réduit :</strong> ${I('\\bar{c}_{1,r_3} = 250 - (190 \\times 1 + 200 \\times 1) - (-70) = 250 - 320 = \\mathbf{-70\\,\\text{EUR} < 0}')} !
+        (Le résultat ne dépend pas du choix de ${I('\\mu_1^*')} dans ${I('[-80, -70]')}, car ${I('\\pi_{1,\\text{M}}^* + \\mu_1^* = 120')} est fixé.)</li>
+      <li>Le coût réduit est strictement négatif : ajouter ${I('r_3')} au RMP fait immédiatement chuter le coût global de 320 € à 250 € (gain de 70 € = ${I('|\\bar{c}_{1,r_3}| \\times \\theta_{1,r_3}')} avec ${I('\\theta_{1,r_3} = 1')}).</li>
     </ul>
+  </div>
+
+  <div class="box box-sky">
+    <div class="box-title">Ce que montre le notebook 01 (Section 3)</div>
+    <p style="margin-bottom:0;">
+      7 jours, 8 conducteurs <em>identiques</em> : on agrège les colonnes (${I('\\theta_r \\ge 0')} = nombre de conducteurs suivant le planning ${I('r')})
+      et la contrainte de convexité devient ${I('\\sum_r \\theta_r \\le 8')}, de dual ${I('\\mu \\le 0')}. Demande quotidienne 2 M, 2 J, 1 N, soit
+      ${I('2 \\cdot 180 + 2 \\cdot 195 + 250 = 1000')} € par jour : ${I('7000')} € est une borne inférieure évidente (chaque poste demandé est payé au moins une fois).
+      Un intérimaire à 1000 €/poste rend le premier RMP réalisable (${I('35 \\times 1000 = 35\\,000')} €). La boucle descend à ${I('7000')} € et s’arrête
+      quand Bellman ne trouve plus de coût réduit négatif. (Dans cette démo, « légal » = 11 h + 5 jours max ; la règle des 35 h n’y est pas imposée.)
+    </p>
   </div>
 
   <h2><span class="num-tag">4.</span> Le Sous-Problème de Pricing : Plus Court Chemin avec Ressources (RCSPP)</h2>
@@ -235,9 +281,18 @@ export const pdf01 = wrapDoc(
     Le coût réduit minimal vaut alors ${I('\\bar{c}_i^* = \\min_{s, k} V(H, s, k) - \\mu_i^*')}.
     Avec ${I('H = 28')}, ${I('|S| = 4')}, ${I('K_{\\max} = 5')}, ce graphe comporte moins de 600 sommets : Bellman trouve la colonne optimale
     parmi des milliards de plannings en <strong>moins d’une milliseconde</strong> (${I('\\mathcal{O}(H \\cdot |S|^2 \\cdot K_{\\max})')}) !
+    (Par jour, il y a ${I('1 + 3 \\times 5 = 16')} états : ${I('(\\text{R}, 0)')} et ${I('(s, k)')} pour ${I('s \\in \\{\\text{M},\\text{J},\\text{N}\\}')}, ${I('k = 1..5')} ; soit ${I('28 \\times 16 + 1 = 449')} sommets.)
   </p>
+  <p>
+    <em>Pourquoi la récurrence est exacte (principe de Bellman) :</em> le coût réduit est une somme de termes journaliers et la légalité ne dépend que de l’état ${I('(s, k)')} de la veille.
+    Un meilleur planning complet passant par l’état ${I('(t, s, k)')} commence donc forcément par un meilleur début de planning jusqu’à cet état : il suffit de garder, pour chaque état, la meilleure valeur ${I('V')}.
+  </p>
+  <div class="box box-emerald">
+    <div class="box-title">À retenir</div>
+    <p style="margin-bottom:0;">La génération de colonnes alterne un LP maître (qui fixe des prix ${I('\\pi, \\mu')}) et un plus court chemin (qui cherche un planning de coût réduit négatif). Quand il n’en existe plus, le maître LP est optimal sur tous les plannings, sans les avoir énumérés.</p>
+  </div>
 
-  <h2><span class="num-tag">5.</span> Branchement de Ryan–Foster : Obtenir des Solutions Entières dans Branch-and-Price</h2>
+  <h2><span class="num-tag">5.</span> Branchement en Branch-and-Price : Variables Originales et Règle de Ryan–Foster</h2>
   <p>
     La Génération de Colonnes résout la <em>relaxation LP</em> du Maître. Que faire si une variable ${I('\\theta_{i,r}^*')} vaut ${I('0.5')} ?
     <strong>Piège classique :</strong> il ne faut <em>jamais</em> brancher directement sur ${I('\\theta_{i,r} = 0')} vs ${I('\\theta_{i,r} = 1')} !
@@ -246,10 +301,10 @@ export const pdf01 = wrapDoc(
     casse la structure simple du DAG.
   </p>
   <p>
-    <strong>La solution exacte (Branchement de Ryan–Foster sur les variables originales) :</strong>
+    <strong>La solution exacte (branchement sur les variables originales du modèle compact) :</strong>
     Si ${I('\\theta^*')} est fractionnaire, il existe nécessairement un conducteur ${I('i')}, un jour ${I('t')} et un poste ${I('s')} tels que la
     proportion totale d’affectation ${I('\\hat{x}_{i,t,s} = \\sum_{r : a_{t,s}^r = 1} \\theta_{i,r}^*')} soit strictement comprise entre ${I('0')} et ${I('1')}
-    (ou, dans le cas de conducteurs identiques, une paire de tâches fractionnairement groupées). On branche alors en créant deux branches équilibrées :
+    (conducteurs distincts, colonnes sans doublon). On branche alors en créant deux branches équilibrées :
   </p>
   <ul>
     <li><strong>Branche Gauche (${I('x_{i,t,s} = 0')}) :</strong> on interdit au conducteur ${I('i')} de faire le poste ${I('s')} le jour ${I('t')}. Dans le RMP, on fixe à 0 toutes les colonnes où ${I('a_{t,s}^r = 1')} ; dans le DAG de Bellman, on <strong>supprime simplement le sommet ${I('(t, s, \\cdot)')}</strong> !</li>
@@ -257,6 +312,12 @@ export const pdf01 = wrapDoc(
   </ul>
   <p>
     La structure du sous-problème de Bellman reste <strong>100% intacte</strong> à toute profondeur de l’arbre !
+  </p>
+  <p>
+    <strong>Règle de Ryan–Foster (conducteurs identiques, partitionnement) :</strong> quand les conducteurs sont interchangeables, on agrège
+    les colonnes et on branche plutôt sur une <em>paire de tâches</em> ${I('(t,s)')} et ${I('(t\',s\')')} couvertes ensemble de façon fractionnaire,
+    c’est-à-dire ${I('0 < \\sum_{r : a_{t,s}^r = a_{t\',s\'}^r = 1} \\theta_r^* < 1')} : branche « toujours ensemble » (tout planning contenant l’une contient l’autre)
+    contre branche « jamais ensemble » (aucun planning ne contient les deux). Ces règles s’imposent aussi dans le DAG en supprimant des arcs ou des états.
   </p>
 
   <h2><span class="num-tag">6.</span> Programmation par Contraintes (CP-SAT) et Automate Fini Déterministe (DFA)</h2>
@@ -277,6 +338,11 @@ export const pdf01 = wrapDoc(
     \\text{interdit (rejet)} & \\text{sinon.}
   \\end{cases}`)}
   <p>
+    <em>Exemples (notebook 01, Section 4) :</em> ${I('\\texttt{MMJJNRR}')} est accepté (état final ${I('(\\text{R}, 0)')}) ;
+    ${I('\\texttt{MMNJJRR}')} est rejeté au jour 4 (transition N→J, 8 h de repos) ; ${I('\\texttt{MMMMMMR}')} est rejeté au jour 6 (on arrive en ${I('k = 5')} et ${I('k < 5')} est faux).
+    L’automate a ${I('|Q| = 16')} états et lit la séquence en ${I('\\mathcal{O}(H)')}.
+  </p>
+  <p>
     Le solveur CP-SAT propage instantanément les domaines (filtrage d’arc-consistance en temps linéaire sur la séquence) et apprend des
     clauses de conflit (apprentissage CDCL issu des solveurs SAT), ce qui le rend redoutable pour trouver très vite une solution
     réalisable lorsque les règles métiers sont hautement combinatoires.
@@ -293,24 +359,19 @@ m.x = pyo.Var(D, T, S, domain=pyo.Binary)
 m.u = pyo.Var(D, T[:-1], bounds=(0, 1))          # automatiquement 0/1 par Fortet !
 m.Wmax = pyo.Var(domain=pyo.NonNegativeReals)
 m.Wmin = pyo.Var(domain=pyo.NonNegativeReals)
-
 # (1) Un seul poste par jour et par conducteur ; (2) Couverture de la demande R[t, s]
 m.uniq = pyo.Constraint(D, T, rule=lambda m, i, t: sum(m.x[i, t, s] for s in S) == 1)
 m.cov  = pyo.Constraint(T, ['M','J','N'], rule=lambda m, t, s: sum(m.x[i, t, s] for i in D) >= R[t, s])
-
 # (3) & (4) Repos 11h renforcé par coupe de clique (Nuit -> ni Matin ni Journée)
 m.r_nuit = pyo.Constraint(D, T[:-1], rule=lambda m, i, t: m.x[i,t,'N'] + m.x[i,t+1,'M'] + m.x[i,t+1,'J'] <= 1)
 m.r_jour = pyo.Constraint(D, T[:-1], rule=lambda m, i, t: m.x[i,t,'J'] + m.x[i,t+1,'M'] <= 1)
-
 # (5) Maximum 5 jours travaillés consécutifs sur chaque fenêtre glissante de 6 jours
 m.serie5 = pyo.Constraint(D, T[:-5], rule=lambda m, i, t: sum(1 - m.x[i, t+k, 'R'] for k in range(6)) <= 5)
-
 # (6) Linéarisation exacte u[i,t] = x[i,t,'R'] ET x[i,t+1,'R'] + au moins un bloc 35h / semaine
 m.u1 = pyo.Constraint(D, T[:-1], rule=lambda m, i, t: m.u[i, t] <= m.x[i, t, 'R'])
 m.u2 = pyo.Constraint(D, T[:-1], rule=lambda m, i, t: m.u[i, t] <= m.x[i, t+1, 'R'])
 m.u3 = pyo.Constraint(D, T[:-1], rule=lambda m, i, t: m.u[i, t] >= m.x[i, t, 'R'] + m.x[i, t+1, 'R'] - 1)
-m.r35 = pyo.Constraint(D, Semaines, rule=lambda m, i, sem: sum(m.u[i, t] for t in sem[:-1]) >= 1)
-
+m.r35 = pyo.Constraint(D, range(len(T) // 7), rule=lambda m, i, k: sum(m.u[i, t] for t in range(7*k, 7*k + 6)) >= 1)
 # (7) Bornes d'équité Min-Max et fonction objectif
 W = lambda m, i: sum(8 * (1 - m.x[i, t, 'R']) for t in T)
 m.eq_hi = pyo.Constraint(D, rule=lambda m, i: W(m, i) <= m.Wmax)

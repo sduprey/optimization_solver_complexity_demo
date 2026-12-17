@@ -32,26 +32,26 @@ export const Lab00Foundations: React.FC = () => {
   }, [ha, hb, hc]);
 
   // --- Tab 2: LP Polyhedron & Strong Duality ---
-  const [b1, setB1] = useState(6.0);
+  const [b1, setB1] = useState(4.0);
   const [b2, setB2] = useState(6.0);
   const [c1, setC1] = useState(3.0);
   const [c2, setC2] = useState(2.0);
 
   const lpRes = useMemo(() => {
-    // Constraints: x1 + 2*x2 <= b1, 2*x1 + x2 <= b2, x1>=0, x2>=0
+    // Same factory as notebook 00: (M1) x1 + x2 <= b1, (M2) 2*x1 + x2 <= b2, x1, x2 >= 0
     const candidates: [number, number][] = [
       [0, 0],
-      [0, b1 / 2],
+      [0, b1],
       [0, b2],
       [b1, 0],
       [b2 / 2, 0],
-      [(2 * b2 - b1) / 3, (2 * b1 - b2) / 3],
+      [b2 - b1, 2 * b1 - b2],
     ];
     const feasible = candidates.filter(
       ([x1, x2]) =>
         x1 >= -1e-9 &&
         x2 >= -1e-9 &&
-        x1 + 2 * x2 <= b1 + 1e-7 &&
+        x1 + x2 <= b1 + 1e-7 &&
         2 * x1 + x2 <= b2 + 1e-7
     );
     // Deduplicate & order counterclockwise around centroid for SVG polygon
@@ -74,25 +74,31 @@ export const Lab00Foundations: React.FC = () => {
         best = pt;
       }
     }
-    const slack1 = b1 - (best[0] + 2 * best[1]);
+    const slack1 = b1 - (best[0] + best[1]);
     const slack2 = b2 - (2 * best[0] + best[1]);
-    const active1 = Math.abs(slack1) < 1e-4;
-    const active2 = Math.abs(slack2) < 1e-4;
 
+    // Dual (D): min b1 y1 + b2 y2 s.t. y1 + 2 y2 >= c1, y1 + y2 >= c2, y >= 0.
+    // Enumerate its vertices (also correct at degenerate primal vertices).
+    const dualCands: [number, number][] = [
+      [0, 0],
+      [0, c1 / 2],
+      [0, c2],
+      [c1, 0],
+      [c2, 0],
+      [2 * c2 - c1, c1 - c2],
+    ];
     let y1 = 0;
     let y2 = 0;
-    if (active1 && active2) {
-      // Solve y1 + 2 y2 = c1, 2 y1 + y2 = c2 -> det = -3
-      y1 = Math.max(0, (2 * c2 - c1) / 3);
-      y2 = Math.max(0, (2 * c1 - c2) / 3);
-    } else if (active1) {
-      y1 = best[0] > 1e-4 ? c1 : c2 / 2;
-      y2 = 0;
-    } else if (active2) {
-      y1 = 0;
-      y2 = best[1] > 1e-4 ? c2 : c1 / 2;
+    let dualVal = Infinity;
+    for (const [v1, v2] of dualCands) {
+      if (v1 < -1e-9 || v2 < -1e-9 || v1 + 2 * v2 < c1 - 1e-7 || v1 + v2 < c2 - 1e-7) continue;
+      const val = b1 * v1 + b2 * v2;
+      if (val < dualVal - 1e-9) {
+        dualVal = val;
+        y1 = Math.max(0, v1);
+        y2 = Math.max(0, v2);
+      }
     }
-    const dualVal = b1 * y1 + b2 * y2;
     return { uniq, best, bestVal, slack1, slack2, y1, y2, dualVal };
   }, [b1, b2, c1, c2]);
 
@@ -328,12 +334,12 @@ export const Lab00Foundations: React.FC = () => {
               liveTex={String.raw`\begin{aligned}
 x^* &= (${lpRes.best[0].toFixed(2)},\; ${lpRes.best[1].toFixed(2)}) \implies c^\top x^* = ${lpRes.bestVal.toFixed(2)}\,\text{€} \\
 y^* &= (${lpRes.y1.toFixed(2)},\; ${lpRes.y2.toFixed(2)}) \implies b^\top y^* = ${lpRes.dualVal.toFixed(2)}\,\text{€} \\
-y_1^* s_1 &= ${lpRes.y1.toFixed(2)}\cdot ${Math.max(0, lpRes.slack1).toFixed(2)} = 0, \quad y_2^* s_2 = ${lpRes.y2.toFixed(2)}\cdot ${Math.max(0, lpRes.slack2).toFixed(2)} = 0
+y_1^* s_1 &= ${lpRes.y1.toFixed(2)}\cdot ${Math.max(0, lpRes.slack1).toFixed(2)} = ${(lpRes.y1 * Math.max(0, lpRes.slack1)).toFixed(2)}, \quad y_2^* s_2 = ${lpRes.y2.toFixed(2)}\cdot ${Math.max(0, lpRes.slack2).toFixed(2)} = ${(lpRes.y2 * Math.max(0, lpRes.slack2)).toFixed(2)}
 \end{aligned}`}
               proofSteps={[
                 String.raw`\text{Dualité faible : } \forall x \text{ primal admissible, } \forall y \ge 0 \text{ dual admissible, } c^\top x \le (A^\top y)^\top x = y^\top Ax \le y^\top b.`,
                 String.raw`\text{Écart de dualité : } b^\top y - c^\top x = \underbrace{y^\top(b - Ax)}_{\ge 0} + \underbrace{(A^\top y - c)^\top x}_{\ge 0} \ge 0.`,
-                String.raw`\text{À l'optimum (Dualité Forte) : } b^\top y^* - c^\top x^* = 0 \iff y_i^*(b_i - (Ax^*)_i) = 0 \;(\forall i). \;\blacksquare`,
+                String.raw`\text{À l'optimum (Dualité Forte) : } b^\top y^* - c^\top x^* = 0 \iff y_i^*(b_i - (Ax^*)_i) = 0 \;(\forall i) \text{ et } x_j^*((A^\top y^*)_j - c_j) = 0 \;(\forall j). \;\blacksquare`,
               ]}
             />
           </div>
@@ -341,7 +347,7 @@ y_1^* s_1 &= ${lpRes.y1.toFixed(2)}\cdot ${Math.max(0, lpRes.slack1).toFixed(2)}
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-slate-900">
-                Polyèdre admissible <TeX tex="\{x_1 + 2x_2 \le b_1,\; 2x_1 + x_2 \le b_2,\; x \ge 0\}" />
+                Polyèdre admissible <TeX tex="\{x_1 + x_2 \le b_1,\; 2x_1 + x_2 \le b_2,\; x \ge 0\}" />
               </h3>
               <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
                 Optimum : {lpRes.bestVal.toFixed(2)} €
@@ -349,7 +355,7 @@ y_1^* s_1 &= ${lpRes.y1.toFixed(2)}\cdot ${Math.max(0, lpRes.slack1).toFixed(2)}
             </div>
 
             {(() => {
-              const W = 440, H = 310, pad = 42, maxV = 8.0;
+              const W = 440, H = 310, pad = 42, maxV = 10.0;
               const sx = (x: number) => pad + (x / maxV) * (W - pad - 20);
               const sy = (y: number) => H - pad - (y / maxV) * (H - pad - 20);
               const polyPts = lpRes.uniq.map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ');
@@ -359,7 +365,7 @@ y_1^* s_1 &= ${lpRes.y1.toFixed(2)}\cdot ${Math.max(0, lpRes.slack1).toFixed(2)}
               return (
                 <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">
                   {/* Grid */}
-                  {[0, 2, 4, 6, 8].map((g) => (
+                  {[0, 2, 4, 6, 8, 10].map((g) => (
                     <g key={g}>
                       <line x1={sx(g)} y1={sy(0)} x2={sx(g)} y2={sy(maxV)} stroke="#e2e8f0" />
                       <line x1={sx(0)} y1={sy(g)} x2={sx(maxV)} y2={sy(g)} stroke="#e2e8f0" />
@@ -369,8 +375,8 @@ y_1^* s_1 &= ${lpRes.y1.toFixed(2)}\cdot ${Math.max(0, lpRes.slack1).toFixed(2)}
                   ))}
                   {/* Feasible polygon */}
                   <polygon points={polyPts} fill="#6366f1" fillOpacity={0.16} stroke="#4f46e5" strokeWidth={2.2} />
-                  {/* Constraint 1: x1 + 2x2 = b1 */}
-                  <line x1={sx(0)} y1={sy(b1 / 2)} x2={sx(b1)} y2={sy(0)} stroke="#0284c7" strokeWidth={2} />
+                  {/* Constraint 1: x1 + x2 = b1 */}
+                  <line x1={sx(0)} y1={sy(b1)} x2={sx(b1)} y2={sy(0)} stroke="#0284c7" strokeWidth={2} />
                   {/* Constraint 2: 2x1 + x2 = b2 */}
                   <line x1={sx(0)} y1={sy(b2)} x2={sx(b2 / 2)} y2={sy(0)} stroke="#f59e0b" strokeWidth={2} />
                   {/* Isoprofit line */}

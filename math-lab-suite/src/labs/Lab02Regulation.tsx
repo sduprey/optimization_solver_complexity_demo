@@ -9,7 +9,7 @@ const NOTATIONS_02: NotationItem[] = [
   { symbol: '\\rho_s = \\lambda_s \\tau_b \\in [0, 1[', domain: '\\text{sans dim.}', meaning: 'Taux d’amplification de montée (taux d’arrivée quai × temps de montée/voyageur).' },
   { symbol: 'u_{v,s} \\in [0, U_{\\max}],\\; y_{v,s} \\in \\{0,1\\}', domain: '\\text{Décisions}', meaning: 'Maintien volontaire en station (holding) et retournement anticipé (short-turn).' },
   { symbol: '\\alpha > 0,\\; \\gamma = \\frac{1}{1+\\alpha}', domain: '\\text{Contrôle KKT}', meaning: 'Poids de gêne à bord dans le QP KKT et gain proportionnel résultant.' },
-  { symbol: '\\lambda_{\\mathrm{CL}} = \\frac{1-\\gamma}{1-\\rho}', domain: '\\text{Stabilité}', meaning: 'Valeur propre spatiale en boucle fermée ; stabilité ssi |λ_CL| < 1 ⇔ γ > ρ.' },
+  { symbol: '\\lambda_{\\mathrm{CL}} = \\frac{1-\\gamma}{1-\\rho}', domain: '\\text{Stabilité}', meaning: 'Valeur propre (commune, matrice triangulaire) de la propagation station → station en boucle fermée ; stabilité ssi |λ_CL| < 1 ⇔ γ > ρ.' },
 ];
 
 export const Lab02Regulation: React.FC = () => {
@@ -28,7 +28,8 @@ export const Lab02Regulation: React.FC = () => {
     for (let s = 1; s < S; s++) {
       for (let v = 0; v < V; v++) {
         const prevVeh = v > 0 ? eps[v - 1][s] : 0;
-        eps[v][s] = ((1 - gamma) * eps[v][s - 1] - rho * prevVeh) / (1 - rho);
+        const prevVehUp = v > 0 ? eps[v - 1][s - 1] : 0; // le bus précédent est lui aussi maintenu (terme u_{v-1,s})
+        eps[v][s] = ((1 - gamma) * eps[v][s - 1] - rho * prevVeh + gamma * prevVehUp) / (1 - rho);
       }
     }
     const lamCL = (1 - gamma) / (1 - rho);
@@ -90,7 +91,7 @@ export const Lab02Regulation: React.FC = () => {
     const zeros = Array.from({ length: V }, () => Array(S).fill(0));
     const free = simulate(zeros);
 
-    // Coordinate descent on convex QP (fast & exact for 24 variables)
+    // Coordinate descent on a grid (u in steps of U_max/16): approximate optimum of the convex QP
     const uOpt = Array.from({ length: V }, () => Array(S).fill(0));
     for (let iter = 0; iter < 18; iter++) {
       for (let v = 0; v < V; v++) {
@@ -165,12 +166,12 @@ export const Lab02Regulation: React.FC = () => {
               title="Dynamique de Newell–Potts 2D & Critère Spectral γ > ρ"
               badge="Théorèmes 1 & 3"
               accent={npSim.stable ? 'emerald' : 'rose'}
-              tex={String.raw`\varepsilon_{v,s} = \frac{1-\gamma}{1-\rho}\,\varepsilon_{v,s-1} - \frac{\rho}{1-\rho}\,\varepsilon_{v-1,s} \implies |\lambda_{\mathrm{CL}}| = \left|\frac{1-\gamma}{1-\rho}\right| < 1 \iff \gamma > \rho`}
+              tex={String.raw`(1-\rho)\,\varepsilon_{v,s} = (1-\gamma)\,\varepsilon_{v,s-1} - \rho\,\varepsilon_{v-1,s} + \gamma\,\varepsilon_{v-1,s-1} \implies |\lambda_{\mathrm{CL}}| = \left|\frac{1-\gamma}{1-\rho}\right| < 1 \iff \gamma > \rho`}
               liveTex={String.raw`\lambda_{\mathrm{CL}} = \frac{1 - ${gamma.toFixed(2)}}{1 - ${rho.toFixed(2)}} = ${npSim.lamCL.toFixed(3)}, \qquad \varepsilon_{0,8} = (${npSim.lamCL.toFixed(2)})^8 \cdot ${delta.toFixed(1)} = ${npSim.eps[0][8].toFixed(2)}\,\text{min}`}
               proofSteps={[
                 String.raw`\text{En boucle ouverte } (\gamma=0), \text{ la réponse impulsionnelle vaut } \varepsilon_{v,s} = (-1)^v \binom{v+s-1}{v} \frac{\rho^v}{(1-\rho)^{v+s}} \delta.`,
                 String.raw`\text{Le QP KKT } \min_{u} \tfrac{1}{2}(\tilde{\varepsilon}+u)^2 + \tfrac{\alpha}{2} u^2 \text{ donne } u^* = \mathrm{proj}_{[0,U_{\max}]}(-\gamma\tilde{\varepsilon}), \;\; \gamma = \frac{1}{1+\alpha}.`,
-                String.raw`\text{Injecté dans Newell–Potts, le facteur multiplicatif par station devient } \lambda_{\mathrm{CL}} = \frac{1-\gamma}{1-\rho} < 1 \iff \gamma > \rho. \;\blacksquare`,
+                String.raw`\text{Avec } u_{v,s} = -\gamma\varepsilon_{v,s-1} \text{ (et } u_{v-1,s} \text{ pour le bus précédent), la récurrence est triangulaire en } v \text{ : valeur propre } \lambda_{\mathrm{CL}} = \frac{1-\gamma}{1-\rho} < 1 \iff \gamma > \rho. \;\blacksquare`,
               ]}
             />
           </div>

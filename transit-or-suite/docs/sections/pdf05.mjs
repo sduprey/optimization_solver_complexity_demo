@@ -68,7 +68,33 @@ export const pdf05 = wrapDoc(
     substitution salariale (${I('c_o')}) <strong>et</strong> subit la pénalité d’annulation (${I('c_u')}).
   </p>
 
+  <p>
+    <strong>Vérification chiffrée (loi discrète de la section 3) :</strong> avec ${I('\\mu_t = 0\\cdot 0.10 + 1\\cdot 0.25 + 2\\cdot 0.30 + 3\\cdot 0.22 + 4\\cdot 0.13 = 2.03')}
+    et ${I('R = 3')} : surplus espéré ${I('\\mathbb{E}[(3-\\tilde{A}_t)_+] = 3(0.10) + 2(0.25) + 1(0.30) = 1.10')}, déficit espéré
+    ${I('\\mathbb{E}[(\\tilde{A}_t-3)_+] = 1(0.13) = 0.13')}. Coût net : ${I('260 \\times 1.10 + 1400 \\times 0.13 = 286 + 182 = 468')} €.
+    Forme brute : ${I('-260 \\times 2.03 + 260 \\times 3 + 1660 \\times 0.13 = -527.8 + 780 + 215.8 = 468')} €. Les deux écritures donnent bien le même nombre.
+  </p>
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>${I('c_o')} se paie quand il y a <em>trop</em> de réserve, ${I('c_u')} quand il y en a <em>trop peu</em>.</li>
+      <li>Coût net ${I('(c_o, c_u)')} et coût brut ${I('(c_s, c_{\\text{pen}}) = (c_o,\\; c_o + c_u)')} ne diffèrent que d’une constante : même ${I('R^*')}. Erreur classique : prendre ${I('c_{\\text{pen}} = c_u')} dans la forme brute, ce qui déplace l’optimum.</li>
+    </ul>
+  </div>
+
   <h2><span class="num-tag">3.</span> Deux Preuves Complètes d’Optimalité : Discret Entier ET Continu</h2>
+
+  <div class="box box-sky">
+    <div class="box-title">Intuition : faut-il ajouter un réserviste de plus ?</div>
+    <p style="margin-bottom:0;">
+      Avec déjà ${I('R')} réservistes, un ${I('(R+1)')}-ième ne sert à rien si ${I('\\tilde{A}_t \\le R')} (probabilité ${I('F_t(R)')}, on perd ${I('c_o')}),
+      et évite une course annulée si ${I('\\tilde{A}_t > R')} (probabilité ${I('1 - F_t(R)')}, on économise ${I('c_u')}). On l’ajoute tant que
+      ${D(`\\underbrace{c_u\\,\\big(1 - F_t(R)\\big)}_{\\text{gain espéré}} \\;>\\; \\underbrace{c_o\\,F_t(R)}_{\\text{perte espérée}} \\quad\\Longleftrightarrow\\quad F_t(R) \\;<\\; \\frac{c_u}{c_u + c_o}.`)}
+      Le coût de la <strong>pénurie</strong> est au numérateur : ici une course annulée coûte ${I('1400/260 \\approx 5.4')} fois un réserviste inutile,
+      donc à l’optimum on accepte d’avoir trop de réserve environ 5,4 fois plus souvent que pas assez, soit ${I('84.3\\,\\%')} contre ${I('15.7\\,\\%')}.
+      La preuve A rend ce raisonnement exact sur les entiers.
+    </p>
+  </div>
 
   <div class="box-flow box-sky">
     <div class="box-title">Preuve A — Optimalité Exacte sur les Entiers ${I('R \\in \\mathbb{Z}_+')} (Aucune Approximation d’Arrondi !)</div>
@@ -116,10 +142,20 @@ export const pdf05 = wrapDoc(
     </p>
   </div>
 
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Réserve optimale : le <strong>premier</strong> entier ${I('R')} tel que ${I('F_t(R) \\ge c_u/(c_u + c_o)')}, sans aucun arrondi (ici ${I('R^* = 3')}, car ${I('F_t(2) = 0.65 < 0.8434 \\le F_t(3) = 0.87')}).</li>
+      <li>Moyen mnémotechnique : « coût de la pénurie sur coût total » ; plus la pénurie est chère, plus le quantile visé est haut.</li>
+    </ul>
+  </div>
+
   <h2><span class="num-tag">4.</span> Intégration Complète du Déficit Espéré Gaussien ${I('\\mathbb{E}[(\\tilde{A}_t - R)_+]')}</h2>
   <p>
     Pour chiffrer exactement combien de courses annulées sont évitées en passant de la moyenne P50 au quantile P84,3 lorsque
-    ${I('\\tilde{A}_t \\sim \\mathcal{N}(\\mu, \\sigma^2)')}, calculons l’intégrale exacte du déficit espéré sans sauter une seule étape :
+    ${I('\\tilde{A}_t \\sim \\mathcal{N}(\\mu, \\sigma^2)')}, calculons l’intégrale exacte du déficit espéré sans sauter une seule étape. (La loi normale est ici une
+    <em>approximation</em> d’un nombre entier positif d’absents ; elle est raisonnable quand ${I('\\mu')} est grand devant ${I('\\sigma')} : pour ${I('\\mu = 6,\\ \\sigma = 2.5')},
+    ${I('\\mathbb{P}(\\tilde{A}_t < 0) = \\Phi(-2.4) \\approx 0.8\\,\\%')}.)
   </p>
   <ol>
     <li><strong>Changement de variable centré-réduit :</strong> Posons ${I('u = \\frac{a - \\mu}{\\sigma}')}, d’où ${I('a = \\mu + \\sigma u')},
@@ -145,6 +181,22 @@ export const pdf05 = wrapDoc(
     générant <strong>12 260 € d’économies nettes sur 14 jours</strong> dans notre démo !
   </p>
 
+  <p>
+    <strong>Intuition :</strong> ${I('\\mathbb{E}[(\\tilde{A}_t - R)_+]')} est le nombre moyen d’absences <em>non couvertes</em> par jour : la queue droite de la loi
+    au-delà de ${I('R')}, pondérée par la distance à ${I('R')}. Monter ${I('R')} de la moyenne vers le quantile ${I('q^*')} « coupe » cette queue.
+    <strong>Exemple du notebook</strong> (${I('\\mu = 6,\\; \\sigma = 2.5')}) : à ${I('R = 6')}, déficit ${I('2.5 \\times 0.399 = 0.997')} et coût
+    ${I('(260 + 1400) \\times 0.997 \\approx 1\\,656')} €/jour ; à ${I('R = 6 + 1.008 \\times 2.5 = 8.52')}, déficit ${I('0.205')} et coût
+    ${I('260\\,(8.52 - 6 + 0.205) + 1400 \\times 0.205 \\approx 996')} €/jour (on utilise ${I('\\mathbb{E}[(R-\\tilde{A}_t)_+] = R - \\mu + \\mathbb{E}[(\\tilde{A}_t-R)_+]')}).
+    Les 12 260 € cités plus haut proviennent du scénario de 14 jours de l’application, avec des ${I('\\mu_t, \\sigma_t')} propres à chaque jour et une réserve entière.
+  </p>
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Déficit gaussien : ${I('\\sigma\\,\\big(\\phi(z) - z(1 - \\Phi(z))\\big)')} avec ${I('z = (R - \\mu)/\\sigma')}.</li>
+      <li>Passer de P50 à P84,3 divise ici les absences non couvertes par environ 5 (−79 %) pour seulement ${I('1.008\\,\\sigma')} réservistes de plus.</li>
+    </ul>
+  </div>
+
   <h2><span class="num-tag">5.</span> ML Orienté Décision : Preuves de la Pinball Loss &amp; de la Prédiction Conforme</h2>
 
   <div class="box-flow box-emerald">
@@ -163,6 +215,25 @@ export const pdf05 = wrapDoc(
       <strong>Alignement parfait ML ↔ RO :</strong> En choisissant ${I('q = q^* = \\frac{c_u}{c_u + c_o}')}, on a ponctuellement
       ${I('\\mathcal{L}_{q^*}(y, \\hat{y}) = \\frac{1}{c_u + c_o}\\Big[c_u(y - \\hat{y})_+ + c_o(\\hat{y} - y)_+\\Big]')}, donc en espérance ${I('\\mathbb{E}[\\mathcal{L}_{q^*}(Y, \\hat{y})] = \\frac{1}{c_u + c_o}\\, C_{\\text{net}}(\\hat{y})')} :
       la fonction de perte de LightGBM devient <strong>exactement proportionnelle au vrai coût métier en euros</strong> ! ${I('\\blacksquare')}
+    </p>
+  </div>
+
+  <p>
+    <strong>Pourquoi la pinball loss vise un quantile (intuition) :</strong> avec ${I('q = 0.5')}, elle vaut ${I('\\tfrac12|y - \\hat{y}|')}, dont le minimiseur
+    est la <em>médiane</em>. En penchant les poids, on penche la cible : à ${I('q^* = 0.8434')}, sous-prévoir d’une unité coûte ${I('0.8434')} et sur-prévoir
+    d’une unité coûte ${I('0.1566')}, rapport ${I('0.8434 / 0.1566 \\approx 5.4 = 1400 / 260')}. Le modèle relève sa prévision jusqu’au point où
+    une fraction ${I('q^*')} des observations est en dessous. Convention de signe (celle de LightGBM, paramètre <code>alpha</code> ${I('= q')}) : le poids ${I('q')} porte sur
+    ${I('(y - \\hat{y})_+')}, c’est-à-dire sur la <strong>sous-prévision</strong>. Pour une loi entière (dérivée non définie aux sauts), le même calcul
+    à gauche et à droite donne ${I('\\hat{y}^* = \\min\\{y : F(y) \\ge q\\}')}, exactement le ${I('R^*')} de la section 3.
+  </p>
+
+  <div class="box box-sky">
+    <div class="box-title">Intuition du rang conforme : demain est « un jour de calibration comme les autres »</div>
+    <p style="margin-bottom:0;">
+      Prenez ${I('n = 19')} résidus de calibration et le résidu de demain : 20 nombres. Si rien ne distingue demain des autres jours (échangeabilité),
+      le résidu de demain a autant de chances d’être le 1er, le 2e, … ou le 20e plus petit : probabilité ${I('1/20')} pour chaque rang.
+      La probabilité qu’il soit parmi les 17 plus petits vaut donc ${I('17/20 = 85\\,\\%')}, et c’est exactement l’événement « demain ${I('\\le')} 17e plus petit
+      résidu de calibration ». Point essentiel : le modèle ${I('\\hat{f}')} doit avoir été entraîné sur d’autres jours que ceux de la calibration.
     </p>
   </div>
 
@@ -201,18 +272,44 @@ export const pdf05 = wrapDoc(
     </p>
   </div>
 
+  <p>
+    <strong>Résultats du notebook</strong> (400 jours synthétiques : 200 d’entraînement, ${I('n = 100')} de calibration, 100 de test ;
+    ${I('k = \\lceil 0.8434 \\times 101 \\rceil = 86')}, marge ${I('\\hat{Q} = +0.71')}, réserves arrondies à l’entier supérieur) :
+  </p>
+  <table>
+    <thead><tr><th>Stratégie</th><th class="num">Couverture</th><th class="num">Courses annulées (100 j)</th><th class="num">Coût net total</th></tr></thead>
+    <tbody>
+      <tr><td>LightGBM MSE (moyenne)</td><td class="num">86 %</td><td class="num">24</td><td class="num">54 920 €</td></tr>
+      <tr><td>LightGBM Pinball (${I('q^* = 0.843')})</td><td class="num">93 %</td><td class="num">10</td><td class="num">54 560 €</td></tr>
+      <tr><td>Pinball + Conforme</td><td class="num">97 %</td><td class="num">5</td><td class="num">65 240 €</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Lecture : le coût est minimal quand la couverture est proche de ${I('q^*')} ; la prédiction conforme achète une <em>garantie</em> de couverture,
+    pas un coût minimal. Ici la marge ${I('\\hat{Q}')} et l’arrondi supérieur (pour ${I('Y')} entier, ${I('Y \\le \\hat{f} + \\hat{Q} \\iff Y \\le \\lfloor \\hat{f} + \\hat{Q} \\rfloor')},
+    donc l’arrondi inférieur suffirait pour la garantie) la poussent à 97 %, d’où un coût plus élevé.
+  </p>
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>MSE prédit la moyenne ; la pinball loss au niveau ${I('q^*')} prédit le quantile ${I('q^*')}, et son espérance est le coût newsvendor divisé par ${I('c_u + c_o')}.</li>
+      <li>Conforme : ajouter le ${I('k')}-ième plus petit résidu de calibration, ${I('k = \\lceil (1-\\alpha)(n+1) \\rceil \\le n')}, garantit ${I('\\ge 1 - \\alpha')} de couverture <strong>en moyenne</strong>, quelle que soit la loi.</li>
+      <li>La garantie est marginale (pas jour par jour) et suppose des jours échangeables : une dérive saisonnière la casse.</li>
+    </ul>
+  </div>
+
   <h2><span class="num-tag">6.</span> Unicité Axiomatique de SHAP, Boucle Fermée DS #6 → DS #1 et Code Python</h2>
   <p>
     Pour expliquer aux responsables d’exploitation <em>pourquoi</em> le modèle demande +3 réservistes demain (pic de grippe + neige + fatigue
     issue de DS #1), on utilise les <strong>valeurs de Shapley (SHAP)</strong>. Lloyd Shapley (1953) a démontré qu’il existe une
     <strong>unique</strong> décomposition additive ${I('\\hat{f}(x) = \\phi_0 + \\sum_{k=1}^p \\phi_k')} satisfaisant quatre axiomes naturels :
-    <em>Efficacité</em> (${I('\\sum_k \\phi_k = \\hat{f}(x) - \\mathbb{E}[\\hat{f}]')}), <em>Symétrie</em> (deux variables de contribution marginale identique reçoivent le même poids),
-    <em>Variable muette</em> (une variable inutilisée reçoit 0) et <em>Additivité</em> (${I('\\phi_k(f+g) = \\phi_k(f) + \\phi_k(g)')}) :
+    <em>Efficacité</em> (${I('\\sum_k \\phi_k = \\hat{f}(x) - \\mathbb{E}[\\hat{f}]')}), <em>Symétrie</em> (deux variables qui apportent le même gain ${I('v_x(S \\cup \\{k\\}) - v_x(S)')} à <em>toute</em> coalition ${I('S')} reçoivent la même valeur),
+    <em>Variable muette</em> (une variable qui n’apporte rien à aucune coalition, ${I('v_x(S \\cup \\{k\\}) = v_x(S)')} pour tout ${I('S')}, reçoit 0) et <em>Additivité</em> (${I('\\phi_k(f+g) = \\phi_k(f) + \\phi_k(g)')}) :
   </p>
   ${D(`\\phi_k(f, x) \\;=\\; \\sum_{S \\subseteq F \\setminus \\{k\\}} \\frac{|S|!\\,(p - |S| - 1)!}{p!}\\Big(v_x(S \\cup \\{k\\}) - v_x(S)\\Big), \\qquad v_x(S) = \\mathbb{E}\\big[f(X) \\mid X_S = x_S\\big].`)}
   <p>
-    Le poids combinatoire ${I('\\frac{|S|!(p-|S|-1)!}{p!}')} est exactement la probabilité que le sous-ensemble ${I('S')} précède la variable ${I('k')}
-    dans une permutation aléatoire uniforme des ${I('p')} variables ! Sur les ensembles d’arbres (LightGBM), <strong>TreeSHAP</strong> calcule ces valeurs
+    Le poids combinatoire ${I('\\frac{|S|!(p-|S|-1)!}{p!}')} est exactement la probabilité que l’ensemble des variables placées <em>avant</em> ${I('k')} soit exactement ${I('S')}
+    dans une permutation aléatoire uniforme des ${I('p')} variables (${I('|S|!')} ordres pour ${I('S')}, ${I('(p-|S|-1)!')} pour les autres, sur ${I('p!')} au total). Sur les ensembles d’arbres (LightGBM), <strong>TreeSHAP</strong> calcule ces valeurs
     exactes en temps polynomial ${I('\\mathcal{O}(T L D^2)')} au lieu de ${I('\\mathcal{O}(2^p)')}.
   </p>
 
@@ -237,7 +334,7 @@ export const pdf05 = wrapDoc(
       <rect x="186" y="10" width="150" height="68" rx="7" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
       <text x="261" y="27" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0369a1">2. LOI CALIBRÉE F_t</text>
       <text x="261" y="42" text-anchor="middle" font-size="7.6" fill="#334155">Garantie finie ≥ (1 − α)</text>
-      <text x="261" y="54" text-anchor="middle" font-size="7.6" fill="#334155">Quantiles P10 · P50 · P84 · P95</text>
+      <text x="261" y="54" text-anchor="middle" font-size="7.6" fill="#334155">Quantiles P10 · P50 · P80 · P95</text>
       <text x="261" y="67" text-anchor="middle" font-size="7.4" font-weight="700" fill="#0284c7">Explications TreeSHAP</text>
 
       <line x1="336" y1="44" x2="362" y2="44" stroke="#475569" stroke-width="1.6" marker-end="url(#arr5)"/>
@@ -259,7 +356,32 @@ export const pdf05 = wrapDoc(
       <path d="M 617 78 L 617 98 L 83 98 L 83 80" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr5r)"/>
       <text x="350" y="94" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Rétroaction : la fatigue du roulement DS #1 déplace la loi d’absence F_t dans DS #6 !</text>
     </svg>
-    <div class="fig-cap"><strong>Figure 1 — Chaîne décisionnelle complète Predict-then-Optimize :</strong> les quantiles conformisés par Pinball Loss coïncident exactement avec le fractile critique du Newsvendor et alimentent directement les besoins de réserve de DS #1.</div>
+    <div class="fig-cap"><strong>Figure 1 — Chaîne décisionnelle complète Predict-then-Optimize :</strong> le modèle Pinball vise le fractile critique ${I('q^*')} du Newsvendor, la calibration conforme garantit une couverture ${I('\\ge q^*')}, et la réserve entière qui en résulte alimente les besoins de DS #1.</div>
+  </div>
+
+  <div class="box box-amber">
+    <div class="box-title">Les poids de Shapley pas à pas, et l’exemple du notebook (${I('p = 3')})</div>
+    <p>
+      <strong>Intuition :</strong> on fait entrer les variables une par une dans un ordre au hasard et on note de combien la prédiction bouge quand
+      ${I('k')} arrive ; ${I('\\phi_k')} est la moyenne de ce gain sur les ${I('p!')} ordres. Avec ${I('p = 3')} il y a ${I('3! = 6')} ordres. Pour la variable ${I('k')} :
+      ${I('S = \\emptyset')} (${I('k')} arrive en premier) dans 2 ordres, poids ${I('2/6 = 1/3')} ; chaque ${I('S')} à un élément dans 1 ordre, poids ${I('1/6')} ;
+      ${I('S')} égal aux deux autres dans 2 ordres, poids ${I('1/3')}. C’est bien ${I('\\frac{|S|!\\,(p - |S| - 1)!}{p!}')}, et la somme vaut ${I('\\tfrac13 + \\tfrac16 + \\tfrac16 + \\tfrac13 = 1')}.
+      <strong>Efficacité :</strong> dans chaque ordre, les gains successifs se télescopent en ${I('v_x(F) - v_x(\\emptyset) = \\hat{f}(x) - \\phi_0')}.
+    </p>
+    <p style="margin-bottom:0;">
+      <strong>Jour de crise du notebook</strong> (grippe 8,5 ; météo 0,90 ; fatigue 4,2), modèle pinball, ${I('v_x(S)')} calculé en fixant ${I('x_S')} et en moyennant
+      les autres variables sur les données d’entraînement (égal à l’espérance conditionnelle car les variables y sont indépendantes) :
+      ${I('\\phi_0 = 7.201')}, grippe ${I('+1.217')}, météo ${I('+0.876')}, fatigue ${I('+0.716')}, total ${I('10.010 = \\hat{f}(x)')}.
+      Réserve transmise à DS #1 : ${I('\\lceil 10.010 + 0.71 \\rceil = 11')} conducteurs.
+    </p>
+  </div>
+
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Valeur de Shapley = gain moyen apporté par une variable sur tous les ordres d’arrivée ; les poids combinatoires sont des probabilités.</li>
+      <li>Efficacité : base + contributions = prédiction, exactement (calcul exact sur les ${I('2^p')} coalitions, ou TreeSHAP en temps polynomial sur les arbres).</li>
+    </ul>
   </div>
 
   <div class="algo">

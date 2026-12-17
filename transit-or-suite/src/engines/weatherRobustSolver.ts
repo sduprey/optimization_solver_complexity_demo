@@ -243,8 +243,11 @@ export function solveWeatherRobust(params: WeatherParams): WeatherRobustResult {
       ice: Math.max(0, bestPerScenario.ice - cand.service.ice),
       flood: Math.max(0, bestPerScenario.flood - cand.service.flood),
     };
-    const sortedVals = ids.map((k) => cand.service[k]).sort((x, y) => x - y);
-    const cvar = (sortedVals[0] + sortedVals[1]) / 2;
+    // CVaR_0.85 of service (mean of the worst 15% in probability), Rockafellar-Uryasev:
+    // max over eta of eta - E[(eta - Q)+] / 0.15, attained at a scenario value (piecewise linear concave in eta)
+    const F = (eta: number) =>
+      eta - ids.reduce((s, k) => s + normalizedProbs[k] * Math.max(0, eta - cand.service[k]), 0) / 0.15;
+    const cvar = Math.max(...ids.map((k) => F(cand.service[k])));
     return {
       id,
       name,

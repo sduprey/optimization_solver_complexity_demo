@@ -57,8 +57,26 @@ export const pdf04 = wrapDoc(
       <li><strong>Hérédité (${I('k-1 \\implies k')}) :</strong> Supposons que ${I('d_{uv}^{(k-1)}')} donne le plus court chemin exact pour toute paire ${I('(u,v)')} n’utilisant que des intermédiaires dans ${I('\\{1,\\dots,k-1\\}')}. Considérons un plus court chemin élémentaire ${I('P')} de ${I('i')} à ${I('j')} n’utilisant que des intermédiaires dans ${I('\\{1,\\dots,k\\}')} (il existe un chemin élémentaire sans boucle car tous les poids ${I('w > 0')}). Deux cas exhaustifs :
         (a) <em>${I('P')} ne passe pas par ${I('k')}</em> : tous ses intermédiaires sont dans ${I('\\{1,\\dots,k-1\\}')}, donc sa longueur optimale est ${I('d_{ij}^{(k-1)}')} ;
         (b) <em>${I('P')} passe exactement une fois par ${I('k')}</em> : il se décompose en un sous-chemin optimal ${I('i \\leadsto k')} suivi d’un sous-chemin optimal ${I('k \\leadsto j')}, chacun n’utilisant plus que des intermédiaires dans ${I('\\{1,\\dots,k-1\\}')}, de longueur totale ${I('d_{ik}^{(k-1)} + d_{kj}^{(k-1)}')}.
-        Le minimum des deux cas est donc exactement ${I('d_{ij}^{(k)}')}.</li>
+        Le plus court chemin vaut donc <em>au moins</em> le minimum des deux cas. Réciproquement, chacun des deux candidats est la longueur d’une marche réelle
+        de ${I('i')} à ${I('j')} (la concaténation ${I('i \\leadsto k \\leadsto j')} peut répéter un sommet, mais avec des poids ${I('> 0')} on peut retirer la boucle sans
+        allonger), donc le plus court chemin vaut <em>au plus</em> ce minimum. D’où l’égalité avec ${I('d_{ij}^{(k)}')}. (Le point (b) utilise la « sous-structure
+        optimale » : un morceau d’un plus court chemin est lui-même un plus court chemin entre ses extrémités, sinon on pourrait le raccourcir.)</li>
       <li><strong>Conclusion (${I('k = n')}) :</strong> Pour ${I('k = n')}, tous les sommets de ${I('V')} sont autorisés, donc ${I('d_{ij}^{(n)} = t_{i,j}')} en temps exact ${I('\\Theta(n^3)')} (3 boucles imbriquées de taille ${I('n')}). ${I('\\blacksquare')}</li>
+    </ul>
+  </div>
+
+  <p>
+    <strong>Exemple (réseau à 6 stations du notebook) :</strong> au départ (${I('k=0')}), Gare Centrale et Technopôle ne sont pas reliées directement :
+    ${I('d^{(0)}_{\\text{GC},\\text{Tech}} = +\\infty')}. Dès que Stade Nord est autorisée comme escale, la récurrence calcule
+    ${I('\\min(+\\infty,\\; 4 + 4) = 8')} min (GC → Stade Nord → Technopôle), plus court que la route par Port Sud (${I('6 + 4 = 10')}).
+    En pratique la mise à jour se fait <em>en place</em> dans une seule matrice : c’est légitime car ${I('d_{kk} = 0')}, donc la ligne et la colonne ${I('k')}
+    ne changent pas pendant l’itération ${I('k')}.
+  </p>
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Floyd–Warshall ajoute les escales autorisées une par une ; à l’étape ${I('k')}, un plus court chemin utilise l’escale ${I('k')} au plus une fois.</li>
+      <li>Coût ${I('\\Theta(n^3)')} pour <em>toutes</em> les paires, une seule fois, avant toute optimisation : la matrice ${I('t_{u,v}')} alimente ensuite le filtre SLA ${I('E_F')}.</li>
     </ul>
   </div>
 
@@ -74,8 +92,23 @@ export const pdf04 = wrapDoc(
   \\end{aligned}`)}
   <p>
     Étonnamment, même si les variables sont binaires, ce problème n’a <strong>aucun besoin de Branch-and-Bound</strong> : sa simple relaxation LP
-    (${I('0 \\le x_{a,i} \\le 1')}) renvoie <em>automatiquement</em> une solution entière ${I('\\{0,1\\}')} ! Démontrons-le de A à Z sans rien admettre.
+    (${I('0 \\le x_{a,i} \\le 1')}) renvoie <em>automatiquement</em>, en un sommet (solution de base, ce que fournit le simplexe), une solution entière ${I('\\{0,1\\}')} ! Démontrons-le de A à Z sans rien admettre.
   </p>
+
+  <div class="box box-sky">
+    <div class="box-title">Intuition avant la preuve : d’où viennent les fractions dans un LP ?</div>
+    <p>
+      Le simplexe s’arrête toujours sur un <strong>sommet</strong> du polyèdre, et un sommet est la solution d’un système carré ${I('B x_B = b')}.
+      La règle de Cramer donne ${I('x_j = \\det(B_j) / \\det(B)')}, où ${I('B_j')} est ${I('B')} dont la colonne ${I('j')} est remplacée par ${I('b')} :
+      si ${I('B')} et ${I('b')} sont entiers, le numérateur est entier et <strong>le seul dénominateur possible est</strong> ${I('\\det(B)')}.
+    </p>
+    <p style="margin-bottom:0;">
+      <em>Petit exemple :</em> ${I('x_1 + x_2 = 1,\\; x_1 - x_2 = 0')} a pour matrice ${I('\\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix}')} de déterminant ${I('-2')},
+      et la solution ${I('(\\tfrac12, \\tfrac12)')} a bien le dénominateur 2. Si <em>tous</em> les déterminants de sous-matrices valent ${I('0')} ou ${I('\\pm 1')}
+      (c’est la définition de la TU ci-dessous), il n’y a <strong>jamais</strong> de dénominateur : tous les sommets sont entiers.
+      Toute la suite consiste à montrer que la matrice de l’affectation a cette propriété.
+    </p>
+  </div>
 
   <div class="box-flow box-emerald">
     <div class="box-title">Théorème 1 (Totale Unimodularité des Graphes Bipartis — Ghouila–Houri &amp; Hoffman–Kruskal) — Preuve Complète</div>
@@ -116,11 +149,20 @@ export const pdf04 = wrapDoc(
     <p style="margin-bottom:0;">
       <strong>Corollaire (Théorème de Hoffman–Kruskal via la Règle de Cramer) :</strong> En ajoutant les variables d’écart ${I('s \\ge 0')}, le système
       devient ${I('[M \\; I]\\tilde{x} = \\mathbf{1}')} (qui reste TU !). À tout sommet (solution de base) du polyèdre LP, les variables de base vérifient
-      ${I('B x_B = b')} où ${I('B')} est une sous-matrice carrée inversible (${I('\\det(B) \\ne 0')}). Puisque ${I('M')} est TU, ${I('\\det(B) = \\pm 1')} !
+      ${I('B x_B = b')} où ${I('B')} est une sous-matrice carrée inversible (${I('\\det(B) \\ne 0')}). Puisque ${I('[M \\; I]')} est TU (une colonne unitaire se développe par Laplace en un seul cofacteur), ${I('\\det(B) = \\pm 1')} ! Les bornes ${I('x \\le 1')} sont redondantes (déjà impliquées par ${I('\\sum_i x_{a,i} \\le 1')} et ${I('x \\ge 0')}).
       Par la formule exacte de l’inverse via la matrice des cofacteurs (comatrice ${I('\\operatorname{adj}(B)')}, qui n’est faite que de déterminants de sous-matrices entières, donc entière) :
       ${D(`B^{-1} \\;=\\; \\frac{1}{\\det(B)}\\, \\operatorname{adj}(B) \\;=\\; \\pm \\operatorname{adj}(B) \\;\\in\\; \\mathbb{Z}^{m \\times m} \\quad\\Longrightarrow\\quad x_B = B^{-1} b \\;\\in\\; \\mathbb{Z}^m.`)}
       Chaque sommet du polyèdre LP est donc <strong>garanti 100% entier</strong> (${I('\\{0,1\\}')}) pour tout second membre entier ${I('b')} ! ${I('\\blacksquare')}
     </p>
+  </div>
+
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>TU = tous les mineurs dans ${I('\\{-1, 0, 1\\}')} ; avec un second membre ${I('b')} entier, tous les sommets du LP sont entiers (Cramer).</li>
+      <li>La matrice d’une affectation bipartie est TU : chaque colonne a un 1 côté agents et un 1 côté incidents, et « lignes agents − lignes incidents = 0 ».</li>
+      <li>Conséquence pratique : on résout l’affectation en <strong>LP continu</strong>, sans Branch-and-Bound, et on obtient quand même des ${I('x_{a,i} \\in \\{0,1\\}')}.</li>
+    </ul>
   </div>
 
   <h2><span class="num-tag">4.</span> L’Algorithme Hongrois Primal–Dual (Kuhn–Munkres, ${I('O(n^3)')}) Résolu Pas à Pas</h2>
@@ -138,18 +180,36 @@ export const pdf04 = wrapDoc(
     nul (${I('\\bar{c}_{ai} = 0')}, c.-à-d. appartient au <strong>sous-graphe tendu</strong> ${I('E_{u,v} = \\{(a,i) : u_a + v_i = c_{ai}\\}')}).
   </p>
 
+  <div class="box box-sky">
+    <div class="box-title">Intuition : les potentiels sont des « prix », et ils donnent une borne inférieure</div>
+    <p style="margin-bottom:0;">
+      Pensez à ${I('u_a')} comme à une prime versée à l’agent ${I('a')} et à ${I('v_i')} comme à une prime versée pour l’incident ${I('i')}, avec la règle
+      ${I('u_a + v_i \\le c_{ai}')} (on ne verse jamais plus que le coût). Pour <em>toute</em> affectation complète ${I('x')}, chaque agent et chaque incident
+      apparaissent exactement une fois, donc
+      ${D(`\\sum_{a,i} c_{ai}\\,x_{ai} \\;=\\; \\sum_{a,i} \\big(u_a + v_i + \\bar{c}_{ai}\\big)\\,x_{ai} \\;=\\; \\sum_a u_a + \\sum_i v_i + \\sum_{a,i} \\bar{c}_{ai}\\,x_{ai} \\;\\ge\\; \\sum_a u_a + \\sum_i v_i .`)}
+      C’est la <strong>dualité faible</strong> : la somme des potentiels est une borne inférieure du coût. Elle est atteinte exactement quand l’affectation
+      n’utilise que des cases de coût réduit nul (${I('\\bar{c}_{ai} = 0')}). L’algorithme fait donc monter la borne (étape 5) jusqu’à ce que les zéros
+      suffisent à former une affectation complète.
+    </p>
+  </div>
+
   <div class="algo">
     <div class="algo-hdr">ALGORITHME — MÉTHODE HONGROISE PRIMAL–DUALE EXACTE</div>
     1. <strong>Initialisation duale réalisable :</strong> u_a = min_i c_{ai} (minimum de chaque ligne), puis v_i = min_a (c_{ai} − u_a) (minimum de chaque colonne après soustraction des lignes). Par construction, c̄_{ai} = c_{ai} − u_a − v_i ≥ 0 partout.<br/>
     2. <strong>Couplage maximum dans les zéros :</strong> Trouver un couplage de cardinalité maximale M dans le graphe tendu E_{u,v} = {(a,i) : c̄_{ai} = 0}.<br/>
     3. <strong>Test d’arrêt (Dualité Forte) :</strong> SI |M| = n, RETOURNER M ! Car ∑_{(a,i)∈M} c_{ai} = ∑ u_a + ∑ v_i (optimum global certifié !).<br/>
-    4. <strong>Mise à jour duale (Théorème de König) :</strong> SINON (|M| &lt; n), construisons l’arbre alternant depuis les agents non couplés : soit S ⊆ A l’ensemble des agents atteignables et T ⊆ I les incidents atteignables. On a toujours |S| &gt; |T| (car S contient les agents libres plus exactement un agent par incident de T !). Aucun zéro ne relie S à I ∖ T, donc :<br/>
+    4. <strong>Mise à jour duale (arbre alternant) :</strong> SINON (|M| &lt; n), construisons l’arbre alternant depuis les agents non couplés : soit S ⊆ A l’ensemble des agents atteignables et T ⊆ I les incidents atteignables. On a toujours |S| &gt; |T| (car S contient les agents libres plus exactement un agent par incident de T !). Aucun zéro ne relie S à I ∖ T, donc :<br/>
        &nbsp;&nbsp;&nbsp;&nbsp;Δ = min_{a ∈ S, i ∉ T} c̄_{ai} &gt; 0.<br/>
     5. <strong>Actualiser les potentiels :</strong> u_a ← u_a + Δ (∀ a ∈ S) et v_i ← v_i − Δ (∀ i ∈ T).<br/>
        &nbsp;&nbsp;&nbsp;&nbsp;• Sur S × (I ∖ T) : c̄_{ai} diminue de Δ (reste ≥ 0 et crée au moins un NOUVEAU zéro !).<br/>
        &nbsp;&nbsp;&nbsp;&nbsp;• Sur (A ∖ S) × T : c̄_{ai} augmente de Δ (reste ≥ 0). Sur S × T et (A ∖ S) × (I ∖ T) : inchangé !<br/>
        &nbsp;&nbsp;&nbsp;&nbsp;• L’objectif dual augmente strictement de (|S| − |T|)·Δ &gt; 0 ! Retourner à l’Étape 2.
   </div>
+
+  <p>
+    <em>Complexité :</em> telle qu’écrite (recalcul du couplage à chaque tour), la méthode coûte ${I('O(n^4)')} ; la version ${I('O(n^3)')} de Kuhn–Munkres/Edmonds–Karp
+    conserve le couplage et met à jour incrémentalement les minima ${I('\\min_{a \\in S} \\bar{c}_{ai}')} de chaque colonne, ce qui rend chaque pas ${I('\\Delta')} calculable en ${I('O(n)')}.
+  </p>
 
   <div class="box-flow box-amber">
     <div class="box-title">Résolution Complète à la Main sur une Matrice 3×3 (Zéro Étape Sautée !)</div>
@@ -179,6 +239,15 @@ export const pdf04 = wrapDoc(
         On choisit les zéros <strong>(1→1)</strong> (coût 8), <strong>(2→3)</strong> (coût 3) et <strong>(3→2)</strong> (coût 4).
         Coût primal total = ${I('8 + 3 + 4 = \\mathbf{15}')} = Valeur duale <strong>15</strong> → <strong>Optimum Global Certifié par Dualité Forte !</strong></li>
     </ol>
+  </div>
+
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Toute affectation complète coûte au moins ${I('\\sum u_a + \\sum v_i')} ; si elle n’utilise que des zéros de ${I('\\bar{C}')}, elle est optimale.</li>
+      <li>Quand les zéros ne suffisent pas, l’arbre alternant fournit ${I('S, T')} avec ${I('|S| = |T| + 1')} ; le pas ${I('\\Delta')} crée un nouveau zéro et augmente la borne de ${I('\\Delta')}.</li>
+      <li>Sur l’exemple : borne 14, puis 15 = coût du couplage {(1,1), (2,3), (3,2)} = 8 + 3 + 4 : optimum certifié.</li>
+    </ul>
   </div>
 
   <h2><span class="num-tag">5.</span> Pourquoi la Localisation Préventive (MCLP) Brise la Totale Unimodularité</h2>
@@ -211,6 +280,20 @@ export const pdf04 = wrapDoc(
     </p>
   </div>
 
+  <p>
+    <strong>Intuition :</strong> la relaxation LP a le droit de placer « un demi-agent » sur chaque station. Dans un triangle, chaque station est
+    couverte par deux positions, donc ${I('\\tfrac12 + \\tfrac12 = 1')} : trois demi-agents (1,5 agent) couvrent tout le triangle, alors qu’en entier il en faut 2.
+    Ce « demi-agent » n’existe pas sur le terrain : la valeur LP surestime ce qu’on peut réellement couvrir.
+  </p>
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Une seule sous-matrice de déterminant 2 suffit à prouver que la matrice du MCLP n’est <strong>pas</strong> TU.</li>
+      <li>« Non TU » n’implique pas à lui seul un optimum fractionnaire, ni la NP-difficulté : il faut un exemple explicite (ici 6 stations couvertes en LP contre 5 en entier).</li>
+      <li>Le MCLP exige donc un vrai solveur MIP, contrairement à l’affectation.</li>
+    </ul>
+  </div>
+
   <h2><span class="num-tag">6.</span> Comparaison Crise à 5 Incidents et Code Pyomo + Gurobi</h2>
   <table>
     <thead>
@@ -228,6 +311,19 @@ export const pdf04 = wrapDoc(
     <em>Couverture pondérée</em> ${I('= \\sum_{i \\text{ servi}} w_i\\,\\kappa_i \\,/\\, \\sum_i w_i')} avec ${I('\\kappa_i = 1')} si la compétence est adaptée et
     ${I('\\kappa_i = 0.65')} sinon : FIFO sert bien les 5 incidents sous SLA, mais tous avec une compétence inadaptée, d’où ${I('65\\%')}.
   </p>
+
+  <p>
+    <strong>Pourquoi le MIP accepte un trajet plus long :</strong> l’écart d’utilité entre bonne et mauvaise compétence vaut ${I('28 - (-10) = 38')} points,
+    soit l’équivalent de ${I('38 / 2.2 \\approx 17')} minutes de trajet. Sur S6, Bravo (Sécurité, 10 min) bat donc Delta (Tech, 3 min) :
+    ${I('12\\cdot 10 + 28 - 2.2\\cdot 10 = 126')} contre ${I('12 \\cdot 10 - 10 - 2.2 \\cdot 3 = 103.4')}. La règle FIFO, qui ne regarde que la distance, ne voit pas ce compromis.
+  </p>
+  <div class="box box-slate">
+    <div class="box-title">À retenir</div>
+    <ul style="margin-bottom:0;">
+      <li>Le glouton FIFO optimise chaque incident isolément ; le MIP optimise <em>l’ensemble</em> des affectations en une fois.</li>
+      <li>Les poids de l’utilité (12 par point de gravité, +28 / −10 pour la compétence, −2,2 par minute) fixent explicitement le compromis vitesse / compétence.</li>
+    </ul>
+  </div>
 
   <div class="algo">
     <div class="algo-hdr">PYTHON · AFFECTATION D’AGENTS SUR INCIDENTS (PYOMO + GUROBI)</div>
