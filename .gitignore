@@ -1,0 +1,31 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Solver binaries downloaded by `idaes get-extensions` and solver outputs
+bin/
+*.log
+*.sol
+*.lp
+*.mps
+
+# Secrets and licences
+.env
+.env.*
+gurobi.lic
+*.lic
+
+# Node / Vite (demo)
+node_modules/
+dist/
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
