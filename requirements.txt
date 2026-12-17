@@ -2,6 +2,12 @@ pyomo
 gurobipy
 highspy
 idaes-pse
+numpy
+scipy
 pandas
 matplotlib
+scikit-learn
+lightgbm
 ipykernel
+nbformat
+nbclient

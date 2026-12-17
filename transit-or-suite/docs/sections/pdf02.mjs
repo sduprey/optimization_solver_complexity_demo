@@ -36,10 +36,14 @@ export const pdf02 = wrapDoc(
       <tr><td class="nowrap">${I('\\varepsilon_{v,s} = h_{v,s} - H_0')}</td><td>minutes</td><td><strong>Écart d’intervalle</strong> : positif si le trou est trop grand (véhicule en retard), négatif s’il colle le précédent.</td></tr>
       <tr><td class="nowrap">${I('T_{v,s} > 0')}</td><td>minutes</td><td>Temps de parcours inter-station (hors arrêt) entre les stations ${I('s-1')} et ${I('s')}.</td></tr>
       <tr><td class="nowrap">${I('\\lambda_s > 0')}</td><td>voy. / min</td><td>Taux moyen d’arrivée des voyageurs sur le quai de la station ${I('s')} (processus de Poisson).</td></tr>
-      <tr><td class="nowrap">${I('\\tau_b > 0')}</td><td>min / voy.</td><td>Temps moyen d’embarquement par voyageur (ex. : ${I('2.5\\text{ s/voy.} \\approx 0.042\\text{ min/voy.}')}).</td></tr>
+      <tr><td class="nowrap">${I('\\tau_b > 0,\\; \\tau_0 > 0')}</td><td>min/voy., min</td><td>Temps moyen d’embarquement par voyageur ${I('\\tau_b')} (ex. : ${I('2.5\\text{ s/voy.} \\approx 0.042\\text{ min/voy.}')}) et temps fixe d’ouverture/fermeture des portes ${I('\\tau_0')} (ex. : ${I('0.4\\text{ min}')}).</td></tr>
       <tr><td class="nowrap">${I('\\rho_s = \\lambda_s \\tau_b \\in [0, 1[')}</td><td>sans dimension</td><td><strong>Taux d’amplification de montée</strong> : fraction du temps d’attente qui se convertit en temps de montée (ex. : ${I('\\rho = 0.25')}).</td></tr>
-      <tr><td class="nowrap">${I('u_{v,s} \\in [0, U_{\\max}]')}</td><td>minutes (décision)</td><td>Durée de <strong>maintien volontaire</strong> (<em>holding</em>) imposée au véhicule ${I('v')} à la station ${I('s')}.</td></tr>
+      <tr><td class="nowrap">${I('\\delta > 0')}</td><td>minutes</td><td>Perturbation initiale ponctuelle (retard initial) subie par le véhicule ${I('v=0')} à la station ${I('s=0')}.</td></tr>
+      <tr><td class="nowrap">${I('u_{v,s} \\in [0, U_{\\max}]')}</td><td>minutes (décision)</td><td>Durée de <strong>maintien volontaire</strong> (<em>holding</em>) imposée au véhicule ${I('v')} à la station ${I('s')}, bornée par le plafond acceptable ${I('U_{\\max}')} (ex. : ${I('2.5\\text{ min}')}).</td></tr>
       <tr><td class="nowrap">${I('y_{v,s} \\in \\{0, 1\\}')}</td><td>binaire (décision)</td><td>Vaut ${I('1')} si le véhicule ${I('v')} est retourné de manière anticipée (<em>short-turn</em>) à la station ${I('s')}, et ${I('0')} sinon.</td></tr>
+      <tr><td class="nowrap">${I('w_{\\text{ewt}},\\; w_{\\text{hold}},\\; C_{\\text{turn}}')}</td><td>Paramètres ${I('> 0')}</td><td>Poids de pénalisation de l’EWT, de la gêne aux ${I('n_{v,s}^{\\text{bord}}')} voyageurs déjà à bord du bus ${I('v')} à l’arrêt ${I('s')}, et coût fixe d’un retournement anticipé.</td></tr>
+      <tr><td class="nowrap">${I('h_{\\min},\\; M_{v,s}')}</td><td>minutes</td><td>Intervalle minimal de sécurité entre deux véhicules (ex. ${I('1.5\\text{ min}')}) et constante <em>Big-M</em> serrée désactivant la contrainte de propagation lorsque ${I('y_{v,s}=1')}.</td></tr>
+      <tr><td class="nowrap">${I('\\alpha > 0,\\; \\gamma \\in ]0,1[')}</td><td>sans dimension</td><td>Poids relatif de la gêne à bord dans le QP à un pas (${I('\\alpha')}) et gain proportionnel KKT résultant (${I('\\gamma = \\frac{1}{1+\\alpha}')}).</td></tr>
     </tbody>
   </table>
 
@@ -90,8 +94,6 @@ export const pdf02 = wrapDoc(
       </li>
     </ul>
   </div>
-
-  <div class="page-break"></div>
 
   <h2><span class="num-tag">3.</span> Preuve Intégrale du Temps d’Attente Excédentaire (EWT) par Renouvellement</h2>
   <p>

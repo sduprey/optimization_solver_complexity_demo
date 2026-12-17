@@ -29,7 +29,18 @@ Interactive visual demos, mathematical explainer PDFs, and Pyomo/Gurobi notebook
 - `docs/transit-or/04_Incident_Dispatch_Math_Explainer.pdf` — Bipartite Assignment MIP, Total Unimodularity vs. True MIP, Maximal Covering Location Problem (MCLP).
 - `docs/transit-or/05_ML_Absence_Forecast_Math_Explainer.pdf` — Conformal Quantile ML, Newsvendor Critical Fractile derivation, Predict-then-Optimize feedback loop.
 
-## 3. Original Python / Pyomo / Gurobi Notebooks
+## 3. Companion French Python Notebooks (`notebooks/`)
+
+Each French mathematical monograph (`docs/transit-or/00..05`) has a 1-to-1 executable French Jupyter notebook (`notebooks/00..05`) with all LaTeX formulas preserved, step-by-step theorem verifications in Python (Pyomo + HiGHS / Gurobi + LightGBM + SciPy), embedded Matplotlib plots, and guided experiments:
+
+- `notebooks/00_fondements_ro.ipynb` — Géométrie LP, convexité & Hessienne, dualité & prix marginaux, KKT, coin de Nemhauser–Wolsey & Branch-and-Bound pas à pas.
+- `notebooks/01_roulement_tramway_ds1.ipynb` — ILP compact 12×14, preuve numérique de la coupe de clique Nuit, Fortet 35h, Génération de Colonnes + Bellman RCSPP en direct, automate DFA.
+- `notebooks/02_regulation_temps_reel_ds23.ipynb` — Dynamique Newell–Potts 2D, Monte Carlo EWT (200k voyageurs), stabilité spectrale $\gamma > \rho$, régulateur QP/MIQP MPC.
+- `notebooks/03_plan_climatique_cvar_ds4.ipynb` — Inégalité de Jensen, chaîne $\text{WS} \ge \text{RP} \ge \text{EEV}$, coupes de Benders tracées itération par itération, CVaR Rockafellar–Uryasev & frontière de Pareto.
+- `notebooks/04_dispatch_agents_tu_ds5.ipynb` — Floyd–Warshall, preuve numérique de Totale Unimodularité (LP pur entier), Hongrois 3×3 pas à pas, contre-exemple MCLP $\det(A) = 2$, crise 5 incidents FIFO vs MIP.
+- `notebooks/05_prevision_absenteisme_newsvendor_ds6.ipynb` — Équivalence Brut/Net, Newsvendor discret entier, intégrale gaussienne, LightGBM MSE vs Pinball Loss ($q^* = 0.8434$), Prédiction Conforme, valeurs de Shapley (SHAP) exactes.
+
+## 4. Original Python / Pyomo / Gurobi Notebooks
 - `GUROBI_optimisation_LP_QP_NLP_MIP.ipynb` / `.py`
 - `optimisation_LP_QP_NLP_MIP.ipynb`
 - `SOLVER.md`

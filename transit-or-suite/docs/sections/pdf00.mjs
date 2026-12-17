@@ -36,6 +36,7 @@ export const pdf00 = wrapDoc(
       <tr><td class="nowrap">${I('\\mathbb{1}[E]')}</td><td>Fonction indicatrice d’un événement ${I('E')}</td><td>Vaut ${I('1')} si la proposition ${I('E')} est vraie, et ${I('0')} sinon. Exemple : ${I('\\mathbb{1}[q > 0] = 1')} dès qu’on lance une production.</td></tr>
       <tr><td class="nowrap">${I('(u)_+')}</td><td>Partie positive d’un réel ${I('u')}</td><td>${I('(u)_+ = \\max(0, u)')}. Utile pour modéliser un déficit : ${I('(A - R)_+')} vaut le nombre de conducteurs manquants si ${I('A > R')}, et ${I('0')} sinon.</td></tr>
       <tr><td class="nowrap">${I('\\arg\\min_{x \\in \\mathcal{F}} f(x)')}</td><td>Ensemble des minimiseurs</td><td>L’ensemble des vecteurs ${I('x^* \\in \\mathcal{F}')} qui atteignent la valeur minimale ${I('\\min_{x \\in \\mathcal{F}} f(x)')}.</td></tr>
+      <tr><td class="nowrap">${I('\\forall,\\; \\exists,\\; \\iff,\\; \\lfloor u \\rfloor,\\; \\lceil u \\rceil')}</td><td>Quantificateurs &amp; arrondis</td><td>${I('\\forall')} = « pour tout » ; ${I('\\exists')} = « il existe » ; ${I('\\iff')} = « si et seulement si » ; ${I('\\lfloor u \\rfloor')} = entier inférieur (ex. ${I('\\lfloor 2.7 \\rfloor = 2')}) ; ${I('\\lceil u \\rceil')} = entier supérieur (ex. ${I('\\lceil 2.1 \\rceil = 3')}).</td></tr>
     </tbody>
   </table>
 

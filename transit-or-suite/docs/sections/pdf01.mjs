@@ -37,6 +37,10 @@ export const pdf01 = wrapDoc(
       <tr><td class="nowrap">${I('c_{i,t,s} \\in \\mathbb{R}_+')}</td><td>Paramètre (€)</td><td>Coût salarial du conducteur ${I('i')} sur le poste ${I('s')} le jour ${I('t')} (incluant primes de nuit, week-end et préférences).</td></tr>
       <tr><td class="nowrap">${I('W_i \\in \\mathbb{R}_+')}</td><td>Variable auxiliaire (h)</td><td>Total d’heures travaillées par le conducteur ${I('i')} sur l’horizon : ${I('W_i = \\sum_{t \\in T} 8\\, w_{i,t}')}.</td></tr>
       <tr><td class="nowrap">${I('W_{\\max}, W_{\\min}')}</td><td>Variables réelles (h)</td><td>Charge horaire maximale et minimale parmi tous les conducteurs, servant à minimiser l’écart d’équité ${I('W_{\\max} - W_{\\min}')}.</td></tr>
+      <tr><td class="nowrap">${I('\\lambda_{\\text{eq}} > 0')}</td><td>Paramètre (€ / h)</td><td>Poids d’équité dans l’objectif : pénalité financière par heure d’écart entre le conducteur le plus chargé (${I('W_{\\max}')}) et le moins chargé (${I('W_{\\min}')}) (ex. : ${I('\\lambda_{\\text{eq}} = 60\\,\\text{EUR/h}')}).</td></tr>
+      <tr><td class="nowrap">${I('u_{i,t} \\in [0, 1]')}</td><td>Variable auxiliaire</td><td><strong>Indicatrice de bloc de 2 jours de repos consécutifs</strong> : vaut ${I('1')} si le conducteur ${I('i')} est en repos le jour ${I('t')} <strong>ET</strong> le jour ${I('t+1')} (${I('x_{i,t,\\text{R}} = 1')} et ${I('x_{i,t+1,\\text{R}} = 1')}), et ${I('0')} sinon (garantit le repos légal de ${I('\\ge 35\\text{h}')} ; définie pour ${I('t \\in \\{1,\\dots,H-1\\}')} et linéarisée en Section 2.2).</td></tr>
+      <tr><td class="nowrap">${I('k,\\; \\text{Sem}_k')}</td><td>Semaine ${I('k')} &amp; ses jours</td><td>Indice de semaine civile ${I('k \\in \\{1,\\dots,K_{\\text{sem}}\\}')} (ex. ${I('K_{\\text{sem}} = 2')} sur 14 jours) ; ${I('\\text{Sem}_k \\subset \\{1,\\dots,H-1\\}')} désigne l’ensemble des jours de départ ${I('t')} d’une paire ${I('(t, t+1)')} incluse dans la semaine ${I('k')} (ex. ${I('\\text{Sem}_1 = \\{1,2,3,4,5,6\\}')} et ${I('\\text{Sem}_2 = \\{8,9,10,11,12,13\\}')}).</td></tr>
+      <tr><td class="nowrap">${I('\\tau \\in \\{0,\\dots,5\\}')}</td><td>Indice de décalage (j)</td><td>Indice muet de sommation parcourant les 6 jours consécutifs ${I('t, t+1, \\dots, t+5')} d’une fenêtre glissante dans la contrainte (5).</td></tr>
     </tbody>
   </table>
 
@@ -53,7 +57,9 @@ export const pdf01 = wrapDoc(
     & (3)\\; x_{i,t,\\text{N}} + x_{i,t+1,\\text{M}} + x_{i,t+1,\\text{J}} \\le 1 && \\forall i \\in D,\\; t \\le H-1 && \\text{(Clique Nuit 11h)} \\\\
     & (4)\\; x_{i,t,\\text{J}} + x_{i,t+1,\\text{M}} \\le 1 && \\forall i \\in D,\\; t \\le H-1 && \\text{(Jour → Matin 11h)} \\\\
     & (5)\\; \\sum_{\\tau = 0}^{5} (1 - x_{i,t+\\tau,\\text{R}}) \\le 5 && \\forall i \\in D,\\; t \\le H-5 && \\text{(Série max 5 j)} \\\\
-    & (6)\\; \\sum_{t \\in \\text{Sem}_k} u_{i,t} \\ge 1 && \\forall i \\in D,\\; \\forall k && \\text{(Repos 35h/sem.)} \\\\
+    & (6)\\; \\sum_{t \\in \\text{Sem}_k} u_{i,t} \\ge 1 && \\forall i \\in D,\\; k \\in \\{1,\\dots,K_{\\text{sem}}\\} && \\text{(Repos 35h/sem.)} \\\\
+    & (6b)\\; u_{i,t} \\le x_{i,t,\\text{R}}, \\quad u_{i,t} \\le x_{i,t+1,\\text{R}} && \\forall i \\in D,\\; t \\le H-1 && \\text{(Fortet bornes sup.)} \\\\
+    & (6c)\\; u_{i,t} \\ge x_{i,t,\\text{R}} + x_{i,t+1,\\text{R}} - 1 && \\forall i \\in D,\\; t \\le H-1 && \\text{(Fortet borne inf.)} \\\\
     & (7)\\; W_{\\min} \\le \\sum_{t \\in T} 8(1 - x_{i,t,\\text{R}}) \\le W_{\\max} && \\forall i \\in D && \\text{(Équité Min-Max)}
   \\end{aligned}`)}
 
@@ -154,7 +160,10 @@ export const pdf01 = wrapDoc(
   <p>
     La seule décision restante est binaire : ${I('\\theta_{i,r} = 1')} si l’on assigne le planning complet ${I('r')} au conducteur ${I('i')}, et ${I('0')} sinon.
     Comme ${I('|\\Omega_i|')} compte des millions de plannings possibles, on commence avec un petit sous-ensemble ${I('\\tilde{\\Omega}_i \\subset \\Omega_i')}
-    et on résout la relaxation LP appelée <strong>Problème Maître Restreint (RMP)</strong>, écrite ci-dessous avec son <strong>Dual LP exact</strong> :
+    et on résout la relaxation LP appelée <strong>Problème Maître Restreint (RMP)</strong> (de valeur optimale ${I('z_{\\text{RMP}}^*')}).
+    À chaque contrainte de couverture ${I('(t,s)')} est associée une <strong>variable duale</strong> ${I('\\pi_{t,s} \\ge 0')} (<em>valeur marginale d’un conducteur supplémentaire sur le poste ${I('(t,s)')}</em>),
+    et à chaque contrainte de convexité du conducteur ${I('i')} une variable duale ${I('\\mu_i \\in \\mathbb{R}')} (<em>valeur marginale de la disponibilité du conducteur ${I('i')}</em>).
+    Écrivons le RMP Primal et son <strong>Dual LP exact</strong> côte à côte :
   </p>
   ${D(`\\begin{aligned}
     (\\text{RMP Primal}) \\quad & \\min_{\\theta \\ge 0} \\; \\sum_{i \\in D} \\sum_{r \\in \\tilde{\\Omega}_i} c_{i,r}\\, \\theta_{i,r} \\\\
@@ -208,7 +217,8 @@ export const pdf01 = wrapDoc(
   <h2><span class="num-tag">4.</span> Le Sous-Problème de Pricing : Plus Court Chemin avec Ressources (RCSPP)</h2>
   <p>
     Comment trouver le planning légal ${I('r^* \\in \\Omega_i')} qui minimise ${I('\\bar{c}_{i,r}')} <em>sans énumérer</em> ${I('\\Omega_i')} ?
-    On observe que ${I('\\bar{c}_{i,r} = -\\mu_i^* + \\sum_{t=1}^H (c_{i,t,s_t} - \\pi_{t,s_t}^*)')} est une <strong>somme additive jour par jour</strong> !
+    Notons ${I('s_t \\in S')} le poste effectué au jour ${I('t')} dans le planning ${I('r')} (avec la convention ${I('\\pi_{t,\\text{R}}^* = 0')} puisque le repos ne couvre pas de demande) et ${I('K_{\\max} = 5')} la longueur maximale légale d’une série de jours travaillés.
+    On observe alors que ${I('\\bar{c}_{i,r} = -\\mu_i^* + \\sum_{t=1}^H (c_{i,t,s_t} - \\pi_{t,s_t}^*)')} est une <strong>somme additive jour par jour</strong> !
     Minimiser ${I('\\bar{c}_{i,r}')} revient donc à chercher un <strong>plus court chemin</strong> dans un <strong>graphe orienté acyclique (DAG)</strong>
     d’états légaux :
   </p>

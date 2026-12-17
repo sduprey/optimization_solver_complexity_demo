@@ -33,6 +33,11 @@ export const pdf03 = wrapDoc(
       <tr><td class="nowrap">${I('Q(x, \\omega) \\in [0, 100\\%]')}</td><td>Fonction valeur</td><td>Taux maximal de voyageurs transportés dans le scénario ${I('\\omega')} après recours optimal ${I('y_\\omega^*(x)')}.</td></tr>
       <tr><td class="nowrap">${I('\\bar{\\omega} = \\mathbb{E}[\\omega]')}</td><td>Météo moyenne</td><td>Scénario déterministe fictif obtenu en remplaçant les aléas par leurs espérances mathématiques.</td></tr>
       <tr><td class="nowrap">${I('\\alpha \\in ]0, 1[')}</td><td>Niveau de confiance</td><td>Seuil de risque pour la VaR et la CVaR (ex. : ${I('\\alpha = 0.85')} → on surveille les ${I('1 - \\alpha = 15\\%')} pires scénarios).</td></tr>
+      <tr><td class="nowrap">${I('c,\\; A,\\; b')}</td><td>Paramètres Étape 1</td><td>Vecteur de coût d’engagement Étape 1 (${I('c \\in \\mathbb{R}^n')}), matrice (${I('A')}) et second membre (${I('b')}) des contraintes budgétaires/flotte (${I('Ax \\le b')}).</td></tr>
+      <tr><td class="nowrap">${I('q_\\omega,\\; T_\\omega,\\; W_\\omega,\\; h_\\omega')}</td><td>Paramètres Étape 2</td><td>Dans le scénario ${I('\\omega')} : vecteur d’utilité de recours (${I('q_\\omega')}), matrice de couplage Étape 1→2 (${I('T_\\omega')}), matrice de recours (${I('W_\\omega')}) et capacités/demandes (${I('h_\\omega')}).</td></tr>
+      <tr><td class="nowrap">${I('\\pi_\\omega,\\; r_\\omega,\\; \\theta_\\omega')}</td><td>Variables Benders</td><td>Variables duales du sous-problème ${I('\\omega')} (${I('\\pi_\\omega \\ge 0')}), rayon extrême dual de Farkas (${I('r_\\omega \\in \\mathcal{R}_\\omega')}), et variable d’épigraphe du Maître (${I('\\theta_\\omega')}) majorant ${I('Q(x, \\omega)')}.</td></tr>
+      <tr><td class="nowrap">${I('\\eta \\in \\mathbb{R},\\; v_\\omega \\ge 0')}</td><td>Variables CVaR</td><td>Seuil scalaire libre (qui vaut ${I('\\text{VaR}_\\alpha')} à l’optimum) et écart négatif de queue ${I('v_\\omega = (\\eta - Q(x,\\omega))_+')} dans la linéarisation de Rockafellar–Uryasev.</td></tr>
+      <tr><td class="nowrap">${I('Q^*(\\omega),\\; R')}</td><td>Regret Min-Max</td><td>Optimum d’utopie atteignable si le scénario ${I('\\omega')} était connu d’avance, et variable d’épigraphe ${I('R')} majorant le regret maximal ${I('Q^*(\\omega) - Q(x,\\omega)')}.</td></tr>
     </tbody>
   </table>
 
@@ -92,8 +97,6 @@ export const pdf03 = wrapDoc(
   <p>
     Ainsi, la <strong>Valeur de la Solution Stochastique</strong> ${I('\\text{VSS} = \\text{RP} - \\text{EEV} \\ge 0')} (gain gratuit apporté par la modélisation stochastique : <strong>+2,4 pts</strong> dans notre démo) et la <strong>Valeur de l’Information Parfaite</strong> ${I('\\text{EVPI} = \\text{WS} - \\text{RP} \\ge 0')} (prix maximum qu’il vaut la peine de payer pour une météo parfaite à J-3 : <strong>3,4 pts</strong>) sont <strong>toujours positives ou nulles</strong> !
   </p>
-
-  <div class="page-break"></div>
 
   <h2><span class="num-tag">3.</span> Forme Extensive et Dérivation Complète de la Décomposition de Benders</h2>
   <p>
