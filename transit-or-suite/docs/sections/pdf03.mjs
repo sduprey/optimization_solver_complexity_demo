@@ -1,125 +1,140 @@
 import { D, I, wrapDoc } from './shared.mjs';
 
 export const pdf03 = wrapDoc(
-  '03 · Weather-Resilient Transport Planning — Stochastic & Robust OR Guide',
+  '03 · Weather-Resilient Transport Planning — Beginner-Friendly Stochastic & Robust OR Guide',
   '#f59e0b',
   'WORKSTREAM DS #4 · CLIMATE-ADAPTIVE SERVICE DESIGN MONOGRAPH',
-  'Why planning for the "average weather day" collapses during ice storms and flash floods (Flaw of Averages), and how Two-Stage Stochastic Programming, Benders Decomposition, Min-Max Regret, and Rockafellar–Uryasev CVaR protect essential mobility.',
-  ['Jensen Inequality & Flaw of Averages', 'VSS & EVPI', 'Two-Stage Recourse', 'Benders Decomposition', 'Min-Max Regret', 'Linear CVaR'],
+  'A gentle, worked-example guide to the Flaw of Averages (Jensen&rsquo;s Inequality), VSS & EVPI arithmetic, Two-Stage Recourse, Benders Decomposition in plain English, Min-Max Regret tables, and why VaR vs. Rockafellar–Uryasev CVaR is magically linear.',
+  ['Flaw of Averages Demo', 'VSS & EVPI Worked Math', 'Two-Stage Recourse', 'Benders Cuts Explained', 'Min-Max Regret Table', 'VaR vs Linear CVaR'],
   `
-  <h2><span class="num-tag">1.</span> The Flaw of Averages: Why "Expected-Day" Planning Fails</h2>
+  <h2><span class="num-tag">1.</span> The Flaw of Averages: Why Planning for the "Average Day" Fails</h2>
   <p>
-    Imagine you manage a 40-vehicle transit budget serving 100,000 daily commuters across 4 corridors. You must decide <em>before the season starts</em> how to allocate your fleet and driver certifications across three modes:
+    There is a famous joke in statistics: <em>"A statistician drowned crossing a river whose average depth was only 1 meter."</em>
+    In Operations Research, this exact trap is called the <strong>Flaw of Averages</strong> — and it is the #1 reason public transit service plans collapse during freezing rain, heatwaves, and flash floods.
+  </p>
+  <p>
+    Suppose you have a fixed budget of <strong>40 vehicle-equivalents</strong> to serve 100,000 daily riders. You must choose your fleet mix <em>before</em> knowing the weather:
   </p>
   <ul>
-    <li><strong>Trams (High Nominal Capacity, Fragile):</strong> Huge capacity on sunny days (3.25k pax/veh), but overhead catenaries ice over in freezing rain (−62%) and riverfront tracks flood (−75%).</li>
-    <li><strong>Electric Buses (Balanced, Heat/Slope Sensitive):</strong> Clean and agile on clear days (2.45k pax/veh), but 42°C heatwaves drain AC batteries (−28%) and icy hills reduce throughput (−35%).</li>
-    <li><strong>All-Weather Reserve Shuttles (Agile Recourse Bridges):</strong> Lower sunny-day throughput (1.95k pax/veh) and slightly higher standby cost, <em>but</em> immune to catenary icing and instantly reroutable around flooded roads!</li>
+    <li><strong>Trams (High Nominal Capacity, Fragile):</strong> Incredible on sunny days (3.25k pax/veh), but overhead wires ice over (−62%) and riverfront tracks flood (−75%).</li>
+    <li><strong>Electric Buses (Balanced, Heat/Hill Sensitive):</strong> Great on clear days (2.45k pax/veh), but 42°C heatwaves drain AC batteries (−28%) and icy slopes cut speed (−35%).</li>
+    <li><strong>All-Weather Reserve Shuttles (Agile Recourse Bridges):</strong> Lower sunny-day throughput (1.95k pax/veh) and slightly higher standby cost — <em>but</em> completely immune to catenary icing and instantly reroutable around flooded corridors!</li>
   </ul>
   <p>
-    If you solve a <strong>Deterministic model</strong> assuming a normal Clear Day, the solver puts almost everything into Trams (32 Trams, 4 E-Buses, 4 Shuttles). On sunny days, you serve a stellar 96% of riders.
-    Then a Flash Flood strikes: your trams stall in depot, you have almost no reserve shuttles to bridge the riverfront corridor, and network service crashes to <strong>53.4%</strong> — stranding 46,600 commuters!
+    If you ask a <strong>Deterministic</strong> optimizer to plan for an average Clear Day, it puts 32 of your 40 vehicles into Trams and only 4 into Shuttles. On clear days you serve 94.8% of commuters — awesome!
+    Then a Flash Flood hits: your trams sit immobilized in the depot, 4 shuttles cannot bridge a 42,000-rider corridor, and network mobility plunges to <strong>53.4%</strong>!
   </p>
 
   <div class="box box-rose">
-    <div class="box-title">Mathematical Root Cause: Jensen&rsquo;s Inequality &amp; Value of the Stochastic Solution (VSS)</div>
-    Because network throughput ${I('Q(x, \\omega)')} is a <strong>concave, nonlinear</strong> function of weather disruption ${I('\\omega')}, Jensen&rsquo;s Inequality states:
+    <div class="box-title">Why Averages Lie: Jensen&rsquo;s Inequality + Two Essential Metrics (VSS &amp; EVPI)</div>
+    Because transit throughput ${I('Q(x, \\omega)')} hits a ceiling at 100% on good days (you can&rsquo;t serve 120% of passengers!) yet crashes deeply on storm days, the curve ${I('Q(x, \\omega)')} bends downward (it is <strong>concave</strong>).
+    By <strong>Jensen&rsquo;s Inequality</strong>, the average of a bent curve is always <em>lower</em> than the curve evaluated at the average weather:
     ${D('\\mathbb{E}_\\omega\\big[Q(x, \\omega)\\big] \\;\\le\\; Q\\big(x,\\, \\mathbb{E}[\\omega]\\big).')}
-    Two classic stochastic-OR metrics measure the cost of ignoring uncertainty:
-    <ul>
-      <li><strong>Value of the Stochastic Solution (VSS):</strong> ${I('\\text{VSS} = \\mathbb{E}[Q(x_{\\text{stoch}}^*, \\omega)] - \\mathbb{E}[Q(x_{\\text{det}}^*, \\omega)]')} — the extra passengers you save simply by optimizing across scenarios instead of using the average day!</li>
-      <li><strong>Expected Value of Perfect Information (EVPI):</strong> ${I('\\text{EVPI} = \\mathbb{E}[\\max_x Q(x, \\omega)] - \\max_x \\mathbb{E}[Q(x, \\omega)]')} — the maximum amount worth paying for a perfect crystal-ball weather forecast!</li>
+    Two intuitive numbers measure how much uncertainty is costing you (using our exact 4-scenario numbers from Page 3!):
+    <ul style="margin:3px 0 0 0;">
+      <li><strong>Value of the Stochastic Solution (VSS):</strong> Compare the expected service of the Stochastic plan (<strong>85.7%</strong>) minus the Deterministic plan (<strong>83.3%</strong>) → ${I('\\text{VSS} = +2.4\\text{ pts}')} (<strong>+2,400 extra commuters served EVERY day on average</strong>, plus +22.4 pts during floods — completely free, just from better math!).</li>
+      <li><strong>Expected Value of Perfect Information (EVPI):</strong> How much better could you do if you had a magical crystal ball telling you tomorrow&rsquo;s weather before buying the fleet?
+        ${I('0.50(94.8) + 0.20(88.9) + 0.18(80.0) + 0.12(79.6) = 89.1\\%')}. So ${I('\\text{EVPI} = 89.1\\% - 85.7\\% = 3.4\\text{ pts}')} — the absolute ceiling any weather-forecasting AI could ever add!</li>
     </ul>
   </div>
 
   <div class="page-break"></div>
-  <h2><span class="num-tag">2.</span> Two-Stage Stochastic Programming with Recourse</h2>
+  <h2><span class="num-tag">2.</span> Two-Stage Stochastic Programming with Recourse (The Umbrella Analogy)</h2>
   <p>
-    Stochastic Optimization explicitly separates decisions by <strong>when information is revealed</strong>:
+    Think of packing for a trip to London:
   </p>
-  <ol>
-    <li><strong>Stage 1 — "Here-and-Now" Decisions ${I('x = (x_{\\text{tram}}, x_{\\text{ebus}}, x_{\\text{shuttle}})')}:</strong> Fleet mix, charging infrastructure, and driver qualifications committed <em>before</em> knowing which weather scenario ${I('\\omega \\in \\Omega')} will occur.</li>
-    <li><strong>Stage 2 — "Wait-and-See Recourse" Decisions ${I('y_\\omega')}:</strong> Once storm ${I('\\omega')} hits, dispatchers re-route reserve shuttles onto flooded/iced tram corridors to bridge broken links and serve as many passengers as possible!</li>
-  </ol>
-
-  <h3>The Extensive Form (Deterministic Equivalent Program)</h3>
+  <ul>
+    <li><strong>Stage 1 ("Here-and-Now" decision ${I('x')}):</strong> Before leaving home, you decide whether to pack an umbrella in your suitcase. Once you leave, you cannot change what you packed! (In transit: choosing your fleet mix ${I('(x_{\\text{tram}}, x_{\\text{ebus}}, x_{\\text{shuttle}})')} and driver qualifications.)</li>
+    <li><strong>Stage 2 ("Wait-and-See Recourse" decision ${I('y_\\omega')}):</strong> Once you step outside in London and SEE whether it is sunny or pouring (${I('\\omega')} is revealed!), you decide whether to open the umbrella! (In transit: dynamically dispatching your reserve shuttles to bridge iced or flooded tram segments!)</li>
+  </ul>
   <p>
-    When the scenario set ${I('\\Omega = \\{\\text{Clear}, \\text{Heat}, \\text{Ice}, \\text{Flood}\\}')} is finite with probabilities ${I('p_\\omega')} (${I('\\sum_\\omega p_\\omega = 1')}), we can write Stage 1 and ALL Stage 2 scenarios simultaneously in one unified MIP:
+    In math, we write ALL weather scenarios ${I('\\omega \\in \\Omega = \\{\\text{Clear}, \\text{Heat}, \\text{Ice}, \\text{Flood}\\}')} (with probabilities ${I('p_\\omega')} summing to 1) together in one big linear/integer program called the <strong>Extensive Form (Deterministic Equivalent)</strong>:
   </p>
-  ${D('\\begin{aligned} \\max_{x,\\, \\{y_\\omega\\}_{\\omega \\in \\Omega}}\\quad & -c^\\top x \\;+\\; \\sum_{\\omega \\in \\Omega} p_\\omega\\, q_\\omega^\\top y_\\omega \\\\ \\text{s.t.}\\quad & A x \\le b && \\text{(Stage-1 fleet budget \\& depot limits)} \\\\ & T_\\omega x + W_\\omega y_\\omega \\le h_\\omega && \\forall \\omega \\in \\Omega \\quad \\text{(Stage-2 weather-degraded capacities \\& rerouting)} \\\\ & x \\in \\mathbb{Z}_+^n, \\qquad y_\\omega \\ge 0 && \\forall \\omega \\in \\Omega. \\end{aligned}')}
+  ${D('\\begin{aligned} \\max_{x,\\, \\{y_\\omega\\}_{\\omega \\in \\Omega}}\\quad & -c^\\top x \\;+\\; \\sum_{\\omega \\in \\Omega} p_\\omega\\, q_\\omega^\\top y_\\omega \\\\[3pt] \\text{s.t.}\\quad & (1)\\quad A x \\le b && \\text{(Stage 1: } x_{\\text{tram}} + x_{\\text{ebus}} + x_{\\text{shuttle}} \\le 40 \\text{)} \\\\ & (2)\\quad T_\\omega x + W_\\omega y_\\omega \\le h_\\omega && \\forall \\omega \\in \\Omega \\quad \\text{(Stage 2: degraded capacities + shuttle rerouting)} \\\\ & (3)\\quad x \\in \\mathbb{Z}_+^n, \\qquad y_\\omega \\ge 0 && \\forall \\omega \\in \\Omega. \\end{aligned}')}
   <p>
-    Here ${I('T_\\omega')} is the <em>technology matrix</em> encoding how each vehicle mode degrades in weather ${I('\\omega')} (e.g., Tram availability drops to ${I('0.22')} in Flood), and ${I('W_\\omega')} is the <em>recourse matrix</em> describing how shuttles substitute for stalled trams across corridors!
+    Read constraint (2) carefully: notice ${I('x')} has <em>no</em> subscript ${I('\\omega')} (you must choose ONE single fleet mix that works across ALL scenarios!), whereas ${I('y_\\omega')} DOES have subscript ${I('\\omega')} (your operational dispatch adapts freely to each specific storm!).
   </p>
 
-  <h2><span class="num-tag">3.</span> Scaling to 200+ Climate Scenarios: Benders Decomposition (L-Shaped Method)</h2>
+  <h2><span class="num-tag">3.</span> Scaling to 200+ Weather Scenarios: Benders Decomposition in Plain English</h2>
   <p>
-    What if Météo-France gives you <strong>200 ensemble weather scenarios</strong> across 50 corridors? The Extensive Form grows 200× larger!
-    Notice its special <strong>block-angular structure</strong>: once Stage-1 fleet mix ${I('\\hat{x}')} is fixed, the 200 Stage-2 weather scenarios become <strong>200 completely independent small LPs</strong> that solve in parallel!
+    With 4 scenarios, Gurobi solves the Extensive Form in 1 millisecond. What if Météo-France hands you <strong>200 storm scenarios</strong> across 50 corridors? Putting all 200 copies into one giant matrix can run out of RAM!
+  </p>
+  <p>
+    <strong>Benders Decomposition (the L-Shaped Method)</strong> turns that giant problem into a polite conversation between one <em>Boss (Master Problem)</em> and 200 independent <em>Storm Specialists (Subproblems)</em>:
   </p>
   <div class="algo">
-    <div class="algo-hdr">ALGORITHM — BENDERS DECOMPOSITION (L-SHAPED METHOD)</div>
-    1. Master Problem proposes a candidate Stage-1 fleet mix ${I('\\hat{x}')} plus optimistic recourse estimates ${I('\\hat{\\theta}_\\omega')}.<br/>
-    2. <span class="kw">FOR EACH</span> weather scenario ${I('\\omega \\in \\Omega')} (in parallel!):<br/>
-    &nbsp;&nbsp;&nbsp;a. Solve Stage-2 recourse LP ${I('Q(\\hat{x}, \\omega) = \\max\\{q_\\omega^\\top y_\\omega : W_\\omega y_\\omega \\le h_\\omega - T_\\omega \\hat{x}\\}')} with dual multipliers ${I('\\pi_\\omega^* \\ge 0')}.<br/>
-    &nbsp;&nbsp;&nbsp;b. By LP Strong Duality, ${I('Q(x, \\omega) \\le (\\pi_\\omega^*)^\\top (h_\\omega - T_\\omega x)')} for <em>every</em> fleet mix ${I('x')}!<br/>
-    &nbsp;&nbsp;&nbsp;c. <span class="kw">IF</span> ${I('\\hat{\\theta}_\\omega > Q(\\hat{x}, \\omega) + \\varepsilon')} <span class="kw">THEN</span> add <strong>Benders Optimality Cut</strong> to Master:<br/>
-    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${I('\\theta_\\omega \\le (\\pi_\\omega^*)^\\top (h_\\omega - T_\\omega x)')}.<br/>
-    3. <span class="kw">REPEAT</span> until Master upper bound matches true recourse lower bound (certified global optimum!).
+    <div class="algo-hdr">THE BENDERS CONVERSATION (Boss + 200 Storm Specialists)</div>
+    1. <strong>Boss (Master)</strong> proposes a fleet mix: <em>"Let&rsquo;s try ${I('\\hat{x} = (20\\text{ Trams},\\; 10\\text{ E-Buses},\\; 10\\text{ Shuttles})')}!"</em><br/>
+    2. <strong>Each Storm Specialist ${I('\\omega')}</strong> solves their own tiny Stage-2 LP in parallel, and sends back two things:<br/>
+    &nbsp;&nbsp;&nbsp;• Actual passengers served: ${I('Q(\\hat{x}, \\omega)')}.<br/>
+    &nbsp;&nbsp;&nbsp;• LP Shadow Prices ${I('\\pi_\\omega^*')} (the exact marginal gain per extra vehicle!).<br/>
+    3. <strong>Benders Optimality Cut:</strong> Specialist ${I('\\omega')} hands the Boss a linear rule:<br/>
+    &nbsp;&nbsp;&nbsp;<em>"In Flood, your score ${I('\\theta_{\\text{flood}}')} can NEVER exceed ${I('64\\% + 1.4\\%(x_{\\text{shuttle}} - 10) + 0.3\\%(x_{\\text{tram}} - 20)')}!"</em><br/>
+    &nbsp;&nbsp;&nbsp;Mathematically: ${I('\\theta_\\omega \\le (\\pi_\\omega^*)^\\top (h_\\omega - T_\\omega x)')} (guaranteed valid for EVERY ${I('x')} by LP Strong Duality!).<br/>
+    4. The Boss adds those linear cuts, proposes a smarter fleet mix, and repeats until the Boss&rsquo;s optimistic estimate matches reality!
   </div>
 
   <div class="page-break"></div>
-  <h2><span class="num-tag">4.</span> Going Beyond Averages: Min-Max Regret &amp; Linear CVaR (Risk Aversion)</h2>
+  <h2><span class="num-tag">4.</span> Going Beyond Averages: Min-Max Regret &amp; Linear CVaR (Demystified!)</h2>
   <p>
-    A transit authority (like Île-de-France Mobilités or Tisséo) is not a casino playing for long-run averages: even if Flash Floods occur only 5% of days, leaving hospitals and suburbs completely cut off during a storm is politically and socially unacceptable!
-    That is why DS #4 moves from risk-neutral Expected Value to <strong>Robust &amp; Risk-Averse Optimization</strong>.
+    Even Stochastic Expected Value (${I('\\max \\mathbb{E}[Q]')}) has a weakness: if Flash Floods happen only 5% of days, an average-maximizer might happily let Flash Flood service drop to 40% in order to gain +1% on sunny days.
+    A public transit agency cannot abandon essential workers during storms! So we introduce <strong>Risk-Averse / Robust Optimization</strong>.
   </p>
 
-  <h3>Criterion A — Worst-Case Floor (Max-Min / Wald&rsquo;s Robust Criterion)</h3>
+  <h3>A. Worked Step-by-Step Table: How Min-Max Regret Is Computed</h3>
   <p>
-    Introduce a single scalar variable ${I('z')} representing the worst service level across all scenarios, and maximize ${I('(1 - \\lambda)\\mathbb{E}[Q] + \\lambda\\, z')} subject to ${I('z \\le Q(x, \\omega)\\;\\forall \\omega')}.
-    Because ${I('z \\le Q(x, \\omega)')} is just one linear inequality per scenario, robustness adds almost zero solver overhead!
+    First, look at the service (%) achieved by our 3 fleet plans across the 4 weather scenarios (from our live demo, Budget = 40):
+  </p>
+  <table>
+    <thead>
+      <tr><th>Strategy (Tram / E-Bus / Shuttle)</th><th class="num">Clear (50%)</th><th class="num">Heat (20%)</th><th class="num">Ice (18%)</th><th class="num">Flood (12%)</th><th class="num">Expected</th><th class="num">Worst-Case</th><th class="num">Max Regret</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Deterministic</strong> (32 / 4 / 4)</td><td class="num"><strong>94.8%</strong></td><td class="num"><strong>88.9%</strong></td><td class="num">64.2%</td><td class="num" style="color:#be123c;font-weight:700;">53.4%</td><td class="num">83.3%</td><td class="num" style="color:#be123c;font-weight:700;">53.4%</td><td class="num" style="color:#be123c;font-weight:700;">26.2 pts</td></tr>
+      <tr><td><strong>Stochastic EV</strong> (18 / 4 / 18)</td><td class="num">91.7%</td><td class="num">87.6%</td><td class="num">79.4%</td><td class="num">75.8%</td><td class="num" style="color:#0369a1;font-weight:700;">85.7%</td><td class="num">75.8%</td><td class="num">3.8 pts</td></tr>
+      <tr><td><strong>Robust CVaR</strong> (8 / 4 / 28)</td><td class="num">87.7%</td><td class="num">85.1%</td><td class="num"><strong>80.0%</strong></td><td class="num" style="color:#047857;font-weight:700;"><strong>79.6%</strong></td><td class="num">84.4%</td><td class="num" style="color:#047857;font-weight:700;">79.6%</td><td class="num" style="color:#047857;font-weight:700;">7.1 pts</td></tr>
+      <tr style="background:#f0f9ff;"><td><em>Column Best Utopia ${I('Q^*(\\omega)')}</em></td><td class="num"><em>94.8%</em></td><td class="num"><em>88.9%</em></td><td class="num"><em>80.0%</em></td><td class="num"><em>79.6%</em></td><td colspan="3" style="font-size:7.6pt;color:#0369a1;">Regret = (Column Best) − (Your Plan&rsquo;s Score)</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Check the Deterministic row&rsquo;s Regret in Flood: Utopia best is ${I('79.6\\%')}, Deterministic got ${I('53.4\\%')}, so its hindsight regret is ${I('79.6 - 53.4 = \\mathbf{26.2\\text{ pts}}')}!
+    In linear math, minimizing worst-case regret uses just ONE scalar variable ${I('R')} and 4 simple lines:
+    ${I('\\min R \\;\\text{ s.t. }\\; R \\ge Q^*(\\omega) - Q(x, \\omega)\\;\\forall \\omega')}.
   </p>
 
-  <h3>Criterion B — Min-Max Regret (Savage Criterion)</h3>
-  <p>
-    Pure Max-Min can sometimes be overly conservative (obsessing solely over a 1% apocalypse).
-    <strong>Min-Max Regret</strong> first computes the utopia optimum ${I('Q^*(\\omega) = \\max_x Q(x, \\omega)')} for each scenario in hindsight, then minimizes the worst gap from perfection:
-  </p>
-  ${D('\\min_{x, R}\\; R \\qquad \\text{s.t.}\\quad R \\;\\ge\\; Q^*(\\omega) - Q(x, \\omega) \\quad (\\forall \\omega \\in \\Omega).')}
-
-  <h3>Criterion C — Conditional Value-at-Risk (${I('\\text{CVaR}_\\alpha')}) via Rockafellar–Uryasev Theorem</h3>
-  <p>
-    ${I('\\text{CVaR}_\\alpha')} measures the <strong>average service level in the worst ${I('(1 - \\alpha)')} fraction of storms</strong> (e.g., worst 20% of days when ${I('\\alpha = 0.80')}).
-    At first glance, "average of the worst 20%" sounds horribly non-convex (you have to sort scenarios!). Yet in 2000, Rockafellar and Uryasev proved a celebrated theorem showing ${I('\\text{CVaR}_\\alpha')} is <strong>100% linearizable</strong> using one auxiliary variable ${I('\\eta')} (the Value-at-Risk threshold) and one shortfall variable ${I('v_\\omega \\ge 0')} per scenario:
-  </p>
-  ${D('\\begin{aligned} \\text{CVaR}_\\alpha\\big(Q(x, \\omega)\\big) \\;=\\; \\max_{\\eta,\\, v \\ge 0}\\quad & \\eta \\;-\\; \\frac{1}{1 - \\alpha} \\sum_{\\omega \\in \\Omega} p_\\omega\\, v_\\omega \\\\ \\text{s.t.}\\quad & v_\\omega \\;\\ge\\; \\eta - Q(x, \\omega) \\qquad (\\forall \\omega \\in \\Omega). \\end{aligned}')}
-
-  <div class="box box-emerald">
-    <div class="box-title">Worked Numerical Comparison from Our Live Demo (Budget = 40 veh eq.)</div>
-    <table>
-      <thead>
-        <tr><th>Strategy</th><th>Fleet Mix (Tram / E-Bus / Shuttle)</th><th class="num">Clear (50%)</th><th class="num">Heat (20%)</th><th class="num">Ice (18%)</th><th class="num">Flood (12%)</th><th class="num">Expected</th><th class="num">Worst-Case</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><strong>Deterministic</strong></td><td>32 Tram · 4 E-Bus · 4 Shuttle</td><td class="num">94.8%</td><td class="num">88.9%</td><td class="num">64.2%</td><td class="num" style="color:#be123c;font-weight:700;">53.4%</td><td class="num">83.3%</td><td class="num" style="color:#be123c;font-weight:700;">53.4%</td></tr>
-        <tr><td><strong>Stochastic EV</strong></td><td>18 Tram · 4 E-Bus · 18 Shuttle</td><td class="num">91.7%</td><td class="num">87.6%</td><td class="num">79.4%</td><td class="num">75.8%</td><td class="num" style="color:#0369a1;font-weight:700;">85.7%</td><td class="num">75.8%</td></tr>
-        <tr><td><strong>Robust CVaR (${I('\\lambda=0.65')})</strong></td><td>8 Tram · 4 E-Bus · 28 Shuttle</td><td class="num">87.7%</td><td class="num">85.1%</td><td class="num">80.0%</td><td class="num" style="color:#047857;font-weight:700;">79.6%</td><td class="num">84.4%</td><td class="num" style="color:#047857;font-weight:700;">79.6%</td></tr>
-      </tbody>
-    </table>
-    Notice the remarkable bargain: sacrificing just <strong>1.3 percentage points</strong> of average service versus Stochastic EV lifts worst-case Flood survival from <strong>53.4% (Deterministic)</strong> all the way to <strong>79.6% (+26.2 pts!)</strong>!
+  <h3>B. Value-at-Risk (VaR) vs. Conditional Value-at-Risk (${I('\\text{CVaR}_\\alpha')}) Made Crystal Clear</h3>
+  <div class="box box-sky">
+    <div class="box-title">The 10-Day Sorting Intuition for VaR and CVaR (${I('\\alpha = 80\\%')})</div>
+    Imagine sorting 10 simulated weather days from <strong>worst to best</strong> service level:
+    <code>[53%, 64%, 76%, 80%, 84%, 88%, 90%, 92%, 94%, 95%]</code>.
+    <ul style="margin:3px 0 0 0;">
+      <li><strong>VaR (Value-at-Risk at 80%):</strong> The cutoff of the worst 20% (2nd worst day) = <strong>64%</strong>. Problem: VaR is blind to how bad Day 1 is (whether Day 1 is 63% or a catastrophic 10%, VaR stays 64%!) and VaR is <em>non-convex</em>!</li>
+      <li><strong>CVaR (Conditional Value-at-Risk at 80%):</strong> The <strong>average of ALL days in the worst 20% tail</strong> = ${I('(53\\% + 64\\%)/2 = \\mathbf{58.5\\%}')}! CVaR cares deeply about extreme catastrophes AND is 100% convex!</li>
+    </ul>
   </div>
+  <p>
+    <strong>The Rockafellar–Uryasev Linearization Miracle (2000):</strong> How do you ask an LP solver to maximize the average of the worst 20% of scenarios <em>without sorting</em>?
+    Introduce one threshold knob ${I('\\eta')} (which automatically converges to VaR!) and one shortfall knob ${I('v_\\omega \\ge 0')} per scenario capturing how far scenario ${I('\\omega')} falls below ${I('\\eta')}:
+  </p>
+  ${D('\\text{CVaR}_\\alpha\\big(Q(x, \\omega)\\big) \\;=\\; \\max_{\\eta,\\; v_\\omega \\ge 0}\\; \\left\\{ \\eta \\;-\\; \\frac{1}{1 - \\alpha} \\sum_{\\omega \\in \\Omega} p_\\omega\\, v_\\omega \\;:\\; v_\\omega \\ge \\eta - Q(x, \\omega)\\;\\forall \\omega \\right\\}.')}
+  <p>
+    Test it on our 10 sorted days with ${I('\\alpha = 0.80')} (so ${I('1/(1-\\alpha) = 5')} and each day has ${I('p_\\omega = 0.1')}):
+    Set ${I('\\eta = 64\\%')}. Only Day 1 falls below 64%, by ${I('v_1 = 64 - 53 = 11\\%')}; all other ${I('v_2=\\dots=v_{10}=0')}.
+    Plug in: ${I('64 - 5 \\times (0.1 \\times 11) = 64 - 5.5 = \\mathbf{58.5\\%}')} — <strong>the EXACT average of the worst 2 days, computed with pure linear algebra!</strong>
+  </p>
 
-  <h2><span class="num-tag">5.</span> Pyomo / Gurobi CVaR Implementation Snippet</h2>
+  <h2><span class="num-tag">5.</span> Ready-to-Run Pyomo / Gurobi CVaR Implementation</h2>
   <div class="algo">
     <div class="algo-hdr">PYTHON · LINEAR ROCKAFELLAR-URYASEV CVaR IN PYOMO</div>
-<pre class="code-pre">m.eta = pyo.Var()                                  # VaR threshold
-m.v   = pyo.Var(Omega, domain=pyo.NonNegativeReals) # tail shortfall per scenario
+<pre class="code-pre">m.eta = pyo.Var()                                    # automatically equals VaR at optimum!
+m.v   = pyo.Var(Omega, domain=pyo.NonNegativeReals)  # shortfall below eta in storm w
 m.cvar_cut = pyo.Constraint(Omega, rule=lambda m, w: m.v[w] >= m.eta - Q_expr(m, w))
 
 cvar_term = m.eta - (1.0 / (1.0 - alpha)) * sum(prob[w] * m.v[w] for w in Omega)
 ev_term   = sum(prob[w] * Q_expr(m, w) for w in Omega)
+# Blend expected value with tail-risk CVaR using risk aversion slider lambda in [0, 1]
 m.obj = pyo.Objective(expr=(1 - lam) * ev_term + lam * cvar_term, sense=pyo.maximize)</pre>
   </div>
   `,
-  'DS #4 · Weather-Resilient Transport Planning'
+  'DS #4 · Weather-Resilient Planning (Beginner Deep Dive)'
 );

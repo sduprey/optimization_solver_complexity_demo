@@ -1,81 +1,103 @@
 import { D, I, wrapDoc } from './shared.mjs';
 
 export const pdf04 = wrapDoc(
-  '04 · Incident Field Staff Dispatch — Assignment, Graph Theory & Location-Allocation',
+  '04 · Incident Field Staff Dispatch — Beginner-Friendly Graph, TU & MIP Guide',
   '#f43f5e',
   'WORKSTREAM DS #5 · EMERGENCY DISPATCH & LOCATION-ALLOCATION MONOGRAPH',
-  'From shortest-path transit graphs and Total Unimodularity (why pure assignment solves as an LP via the Hungarian Algorithm) to Maximal Covering Location (MCLP), Branch-and-Bound pruning under SLA T_max, and dynamic multi-incident routing.',
-  ['Floyd–Warshall & Dijkstra', 'Bipartite Assignment MIP', 'Total Unimodularity Proof', 'Hungarian Algorithm', 'Maximal Covering (MCLP)', 'Branch-and-Bound'],
+  'A ground-up guide to transit graph shortest paths (Floyd–Warshall walkthrough), Bipartite Assignment MIP, a concrete 2×2 proof of Total Unimodularity (why pure assignment needs zero branching!), the 3×3 Hungarian Algorithm, Maximal Covering Location (MCLP), and Branch-and-Bound pruning.',
+  ['Shortest-Path Graphs', 'Bipartite Assignment MIP', '2×2 Total Unimodularity Demo', '3×3 Hungarian Walkthrough', 'MCLP Coverage Truth Table', 'B&B Pruning Trace'],
   `
-  <h2><span class="num-tag">1.</span> Plain-English Story: The Hidden Cost of "Send the Closest Unit"</h2>
+  <h2><span class="num-tag">1.</span> Plain-English Story: Why "Send the Closest Agent" Fails in Multi-Station Crises</h2>
   <p>
-    During evening peak hour, a cascade of incidents erupts across our 12-station, 3-line network:
-    <strong>S6 (North Stadium)</strong> reports a Severity-10 <em>Crowd Surge</em> requiring a <strong>Safety</strong> officer;
-    <strong>S5 (East Depot)</strong> suffers a Severity-9 <em>Switch Signal Fault</em> requiring a <strong>Tech</strong> engineer;
-    <strong>S10 (Tech Park)</strong> has a <em>Power Sub-Station Trip</em> (Tech);
-    <strong>S9 (South Harbor)</strong> flags a <em>Platform Safety Alert</em> (Safety); and
+    During evening peak hour, five stations call the Operations Control Center at once:
+    <strong>S6 (North Stadium)</strong> has a Severity-10 <em>Crowd Surge</em> needing a <strong>Safety</strong> officer;
+    <strong>S5 (East Depot)</strong> has a Severity-9 <em>Switch Signal Fault</em> needing a <strong>Tech</strong> engineer;
+    <strong>S10 (Tech Park)</strong> has a <em>Power Trip</em> (Tech);
+    <strong>S9 (South Harbor)</strong> has a <em>Safety Alert</em> (Safety); and
     <strong>S12 (Airport Rail)</strong> has an <em>Info Display Blackout</em> (Info).
   </p>
   <p>
-    Traditional radio dispatch operates <strong>FIFO Greedy ("send whoever is nearest")</strong>. Look what goes wrong:
-  </p>
-  <ul>
-    <li><strong>Unit Alpha (Tech)</strong> sitting at Central Hub S3 is closest to S6 (North Stadium) — so Greedy sends a scarce electrical technician to manage a football crowd, leaving S5&rsquo;s Switch Signal Fault to an unqualified Info agent!</li>
-    <li><strong>Global Bottlenecks:</strong> Because Greedy makes irrevocable local decisions one call at a time, it achieves only <strong>65.0% weighted severity coverage</strong> and <strong>0% skill match</strong> on our default crisis!</li>
-    <li><strong>Exact Assignment MIP</strong> looks at <em>every</em> agent-to-incident pair globally and immediately finds a bijection with <strong>100.0% coverage, 100% skill match, and 6.0 min average response</strong> — in <strong>0.53 ms</strong>!</li>
-  </ul>
-
-  <h2><span class="num-tag">2.</span> Step 1: Computing Network Travel Times on the Transit Graph</h2>
-  <p>
-    Field agents do not fly in straight Euclidean lines — they travel along rail links, emergency access corridors, or city roads represented as a weighted graph ${I('G = (V, E, w)')} where each edge ${I('(u, v) \\in E')} has travel time ${I('w_{uv} > 0')} minutes.
-  </p>
-  <p>
-    Before running the optimizer, we compute the exact shortest-path travel-time matrix ${I('t_{u,v}')} between every pair of stations using either <strong>Dijkstra&rsquo;s Algorithm</strong> (${I('O((|V|+|E|)\\log|V|)')} per source) or <strong>Floyd–Warshall Dynamic Programming</strong> (${I('O(|V|^3)')}):
-  </p>
-  ${D('d_{ij}^{(k)} \\;=\\; \\min\\Big( d_{ij}^{(k-1)},\\; d_{ik}^{(k-1)} + d_{kj}^{(k-1)} \\Big) \\qquad (k = 1, \\dots, |V|).')}
-  <p>
-    Intuitively, ${I('d_{ij}^{(k)}')} is the fastest travel time from station ${I('i')} to station ${I('j')} using only intermediate transfer hubs from ${I('\\{1,\\dots,k\\}')}.
-    For our 12-station network, ${I('12^3 = 1{,}728')} operations run in under 0.05 ms and stay updated instantly whenever a flooded track segment increases edge weight ${I('w_{uv}')}.
+    When a human dispatcher handles radio calls one-by-one using <strong>FIFO Greedy ("send whoever is closest")</strong>, a classic combinatorial trap strikes:
+    <strong>Unit Delta (Tech)</strong> at S7 is 3 minutes from North Stadium (S6), so Greedy sends a scarce electrical technician to manage a stadium crowd — forcing an unqualified Safety officer to respond to Tech Park&rsquo;s electrical trip!
+    In our live demo, Greedy gets only <strong>65% weighted coverage and 0% skill match</strong>. Exact global MIP hits <strong>100% coverage and 100% skill match</strong> in <strong>0.53 ms</strong>!
   </p>
 
-  <div class="page-break"></div>
-  <h2><span class="num-tag">3.</span> Step 2: Exact Bipartite Assignment &amp; Max-Coverage MIP</h2>
+  <h2><span class="num-tag">2.</span> Step 1: Computing Network Travel Times (Graph Theory &amp; Floyd–Warshall)</h2>
   <p>
-    Define binary variable ${I('x_{a,i} \\in \\{0,1\\}')} equal to 1 if field agent ${I('a \\in A')} is dispatched to active incident ${I('i \\in I')}.
-    Define the net utility score of assigning agent ${I('a')} to incident ${I('i')} as:
+    Agents travel along rail/bus lines, not as the crow flies. We model the 12-station, 3-line network as a <strong>weighted graph ${I('G = (V, E, w)')}</strong>:
+    vertices ${I('V')} are stations, edges ${I('E')} are direct rail links, and edge weight ${I('w_{uv}')} is travel time in minutes (e.g., 4 min between S3 and S4).
   </p>
-  ${D('U_{a,i} \\;=\\; \\underbrace{12\\, w_i}_{\\text{Severity priority}} \\;+\\; \\underbrace{\\beta\\,\\mathbb{1}[\\text{skill}_a = \\text{req}_i]}_{\\text{Skill match bonus}} \\;-\\; \\underbrace{\\gamma\\, t_{a,i}}_{\\text{Travel time penalty}}.')}
-  <p>The optimization problem is a <strong>Maximum-Weight Bipartite Matching with SLA Filtering</strong>:</p>
-  ${D('\\begin{aligned} \\max_{x}\\quad & \\sum_{a \\in A} \\sum_{i \\in I} U_{a,i}\\, x_{a,i} \\\\ \\text{s.t.}\\quad & (1)\\quad \\sum_{i \\in I} x_{a,i} \\le 1 && \\forall a \\in A \\quad (\\text{each agent dispatched at most once}) \\\\ & (2)\\quad \\sum_{a \\in A} x_{a,i} \\le 1 && \\forall i \\in I \\quad (\\text{at most one primary unit per incident}) \\\\ & (3)\\quad x_{a,i} = 0 && \\forall (a,i) : t_{a,i} > T_{\\max} \\quad (\\text{strict SLA filter}) \\\\ & (4)\\quad x_{a,i} \\in \\{0, 1\\}. \\end{aligned}')}
-
-  <h2><span class="num-tag">4.</span> Deep Mathematical Jewel: Total Unimodularity &amp; The Hungarian Algorithm</h2>
   <p>
-    Most Integer Linear Programs are NP-Hard — yet the pure Assignment Problem above solves in <strong>polynomial time</strong>! Why? The answer is one of the most beautiful theorems in combinatorial optimization.
+    To compute the fastest travel time ${I('t_{u,v}')} between <em>every</em> pair of stations, we run <strong>Floyd–Warshall Dynamic Programming</strong>. For each possible intermediate transfer hub ${I('k = 1, \\dots, 12')}, we check if routing <em>through</em> hub ${I('k')} is faster than our best route so far:
   </p>
-  <div class="box box-sky">
-    <div class="box-title">Theorem — Total Unimodularity (Hoffman &amp; Kruskal, 1956)</div>
-    A matrix ${I('M')} with entries in ${I('\\{-1, 0, +1\\}')} is called <strong>Totally Unimodular (TU)</strong> if every square submatrix of ${I('M')} has determinant ${I('\\det(B) \\in \\{-1, 0, +1\\}')}.
-    <br/><strong>Consequence:</strong> Whenever ${I('M')} is TU and the right-hand side ${I('b')} is integer, by Cramer&rsquo;s Rule (${I('x_B = B^{-1} b = \\frac{\\mathrm{adj}(B)\\,b}{\\det(B)}')}), <strong>every single vertex of the LP polytope ${I('\\{x \\ge 0 : Mx \\le b\\}')} is automatically 100% integer!</strong>
-    <br/><strong>Why Bipartite Assignment is TU:</strong> Each column of ${I('x_{a,i}')} has exactly two 1s — one in the agent block (1) and one in the incident block (2). Every bipartite node-edge incidence matrix is provably TU! Thus you can drop ${I('x_{a,i} \\in \\{0,1\\}')}, solve a continuous LP (or the ${I('O(n^3)')} <strong>Hungarian Primal-Dual Algorithm</strong> maintaining dual potentials ${I('u_a + v_i \\ge U_{a,i}')}), and get an exact binary dispatch automatically!
+  ${D('d_{ij}^{(k)} \\;=\\; \\min\\Big( d_{ij}^{(k-1)},\\; d_{ik}^{(k-1)} + d_{kj}^{(k-1)} \\Big).')}
+  <div class="box box-amber">
+    <div class="box-title">Tiny 3-Station Triangle Walkthrough</div>
+    Suppose direct bus ${I('S_2 \\to S_7')} isn&rsquo;t connected (${I('d = \\infty')}), while ${I('S_2 \\to S_3 = 4\\text{ min}')} and ${I('S_3 \\to S_7 = 3\\text{ min}')}.
+    When the loop tests intermediate hub ${I('k = S_3')}, it computes ${I('\\min(\\infty,\\; 4 + 3) = \\mathbf{7\\text{ min}}')}!
+    Repeating for all 12 hubs takes only ${I('12^3 = 1{,}728')} tiny additions (&lt; 0.05 ms) and gives the exact shortest-path table ${I('t_{u,v}')}!
   </div>
 
-  <h3>When Does Total Unimodularity Break? (Real-World DS #5 Extensions)</h3>
+  <div class="page-break"></div>
+  <h2><span class="num-tag">3.</span> Step 2: Bipartite Assignment MIP — Plugging In Real Numbers</h2>
   <p>
-    In live transit crisis management, three real operational requirements immediately break Total Unimodularity and require a genuine <strong>MIP Branch-and-Bound solver</strong> (like Gurobi or HiGHS):
+    We create one binary switch ${I('x_{a,i} \\in \\{0, 1\\}')} per feasible (agent ${I('a')}, incident ${I('i')}) pair.
+    Each pair earns a concrete <strong>utility score ${I('U_{a,i}')}</strong> combining severity priority (${I('w_i \\in [1,10]')}), skill compatibility, and speed:
+  </p>
+  ${D('U_{a,i} \\;=\\; 12\\, w_i \\;+\\; \\underbrace{\\big(28\\text{ if skill}_a = \\text{req}_i,\\text{ else } -10\\big)}_{\\text{Skill Compatibility Bonus/Penalty}} \\;-\\; 2.2\\, t_{a,i}.')}
+  <p>
+    <strong>Let&rsquo;s compute two scores by hand for Incident S6 (Crowd Surge, Safety, Severity 10)!</strong>
+  </p>
+  <ul>
+    <li><strong>Unit Delta (Tech, 3 min away):</strong> ${I('U = 12(10) - 10 - 2.2(3) = 120 - 10 - 6.6 = \\mathbf{103.4}')} (fast, but wrong skill!).</li>
+    <li><strong>Unit Bravo (Safety, 10 min away):</strong> ${I('U = 12(10) + 28 - 2.2(10) = 120 + 28 - 22 = \\mathbf{126.0}')} (slightly farther, but right skill — wins by +22.6 points AND frees Unit Delta to fix a Tech fault!).</li>
+  </ul>
+  <p>The full optimization problem maximizes total utility across ALL pairs simultaneously:</p>
+  ${D('\\begin{aligned} \\max_{x}\\quad & \\sum_{a \\in A} \\sum_{i \\in I} U_{a,i}\\, x_{a,i} \\\\ \\text{s.t.}\\quad & (1)\\quad \\sum_{i \\in I} x_{a,i} \\le 1 && \\forall a \\in A \\quad (\\text{each agent sent to at most 1 station}) \\\\ & (2)\\quad \\sum_{a \\in A} x_{a,i} \\le 1 && \\forall i \\in I \\quad (\\text{each incident gets at most 1 primary unit}) \\\\ & (3)\\quad x_{a,i} = 0 && \\forall (a,i) : t_{a,i} > T_{\\max} \\quad (\\text{strict response SLA}), \\qquad x_{a,i} \\in \\{0,1\\}. \\end{aligned}')}
+
+  <h2><span class="num-tag">4.</span> Why Pure Assignment Needs ZERO Branching: Total Unimodularity Explained!</h2>
+  <p>
+    Usually, requiring ${I('x \\in \\{0,1\\}')} makes a problem NP-Hard (exponential worst-case). Yet pure 1-to-1 Assignment solves in polynomial time — even if you relax ${I('x \\in \\{0,1\\}')} to continuous ${I('0 \\le x \\le 1')}! Why?
+  </p>
+  <div class="box box-sky">
+    <div class="box-title">Seeing Total Unimodularity (TU) With Your Own Eyes via 2×2 Matrices</div>
+    Remember solving a linear system ${I('B x = b')} by <strong>Cramer&rsquo;s Rule</strong>: every entry of ${I('x = B^{-1} b')} is divided by the determinant ${I('\\det(B)')}!
+    <ul style="margin:3px 0 0 0;">
+      <li>If ${I('B = \\begin{pmatrix} 1 & 1 \\\\ 0 & 1 \\end{pmatrix}')}, then ${I('\\det(B) = 1\\cdot 1 - 1\\cdot 0 = \\mathbf{+1}')}. Dividing integers by ${I('\\pm 1')} ALWAYS produces <strong>integers!</strong></li>
+      <li>If ${I('B = \\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix}')}, then ${I('\\det(B) = -2')}. Solving ${I('B x = (1, 0)^\\top')} gives ${I('x = (\\mathbf{0.5}, \\mathbf{0.5})')} — <strong>fractional!</strong></li>
+    </ul>
+    <strong>Hoffman–Kruskal Theorem (1956):</strong> A matrix is <strong>Totally Unimodular (TU)</strong> if EVERY square submatrix has ${I('\\det(B) \\in \\{-1, 0, +1\\}')}.
+    In Bipartite Assignment, every column has just two 1s (one in the Agent rows, one in the Incident rows) — which is mathematically guaranteed to be TU! Therefore <strong>every corner of the LP polytope is automatically 0 or 1</strong>!
+  </div>
+
+  <h3>Bonus: How the Famous ${I('O(n^3)')} Hungarian Algorithm Works on a 3×3 Example</h3>
+  <p>
+    Want to solve a 3-agent × 3-incident cost matrix <code>[[8, 4, 7], [5, 2, 3], [9, 4, 8]]</code> by hand in 10 seconds?
+    Adding/subtracting a constant from any row or column doesn&rsquo;t change which matching is cheapest!
   </p>
   <ol>
-    <li><strong>Multi-Agent Safety Teams:</strong> A severe stadium riot requires <em>both</em> 2 Safety officers AND 1 Info agent simultaneously (${I('\\sum_{a \\in A_{\\text{safe}}} x_{ai} = 2 y_i')}).</li>
-    <li><strong>Pre-Incident Standby Staging — Maximal Covering Location Problem (MCLP):</strong> Before incidents happen, where should you park 6 roving units so the maximum share of station risk ${I('r_i')} lies within ${I('T_{\\max} = 8\\text{ min}')}?
-      ${D('\\max_{y, z \\in \\{0,1\\}}\\; \\sum_{i \\in V} r_i\\, y_i \\qquad \\text{s.t.}\\quad y_i \\le \\sum_{j:\\, t_{ji} \\le T_{\\max}} z_j \\quad (\\forall i), \\qquad \\sum_{j \\in V} z_j \\le P_{\\text{units}}.')}
-      MCLP is classically <strong>NP-Hard</strong> (generalizes Set Cover!), yet Gurobi solves 200-station transit networks in under 0.5 seconds!</li>
-    <li><strong>Sequential Multi-Incident Chaining (VRPTW):</strong> When incidents outnumber agents, one Tech unit repairs S10 (15 min), then rides 8 min to S5 — introducing subtour-elimination and time-window Big-M constraints.</li>
+    <li><strong>Row Reduction:</strong> Subtract each row&rsquo;s minimum (4, 2, 4) → <code>[[4, 0, 3], [3, 0, 1], [5, 0, 4]]</code>.</li>
+    <li><strong>Column Reduction:</strong> Subtract each column&rsquo;s minimum (3, 0, 1) → <code>[[1, 0, 2], [0, 0, 0], [2, 0, 3]]</code>.</li>
+    <li><strong>Pick Independent Zeros:</strong> Look! Row 1 picks Col 2 (0), Row 2 picks Col 3 (0), Row 3 adjusts by +1 → optimal zero-cost assignment found in polynomial time (these row/col subtractions are literally the LP dual variables ${I('u_a + v_i \\le c_{ai}')})!</li>
   </ol>
 
   <div class="page-break"></div>
-  <h2><span class="num-tag">5.</span> Worked Crisis Table &amp; How Our Live Browser B&amp;B Solver Prunes</h2>
+  <h2><span class="num-tag">5.</span> When Real Transit Breaks TU: Pre-Staging Coverage (MCLP) &amp; Branch-and-Bound</h2>
   <p>
-    Look at the exact comparison on our default 5-incident crisis (${I('T_{\\max} = 12\\text{ min}')}):
+    Pure 1-to-1 assignment is TU, but real DS #5 extensions break TU and require true <strong>MIP Branch-and-Bound</strong>:
+    requiring <em>2-person safety teams</em> (${I('\\sum x_{ai} = 2 y_i')}), chaining one technician across sequential repairs (VRPTW), or solving the <strong>Maximal Covering Location Problem (MCLP)</strong> to decide <em>where to park standby agents BEFORE incidents happen</em>:
   </p>
+  ${D('\\max_{y, z \\in \\{0,1\\}}\\; \\sum_{i \\in V} r_i\\, y_i \\qquad \\text{s.t.}\\quad y_i \\;\\le\\; \\sum_{j:\\, t_{ji} \\le T_{\\max}} z_j \\quad (\\forall i \\in V), \\qquad \\sum_{j \\in V} z_j \\;\\le\\; P_{\\text{units}}.')}
+  <div class="box box-amber">
+    <div class="box-title">Decoding the MCLP Coverage Constraint ${I('y_i \\le \\sum_{j \\in N(i)} z_j')}</div>
+    Here ${I('z_j = 1')} means "park a standby agent at hub ${I('j')}", and ${I('y_i = 1')} means "station ${I('i')} is safely covered within ${I('T_{\\max}')} minutes":
+    <ul style="margin:2px 0 0 0;">
+      <li>If <strong>NO</strong> nearby hub has an agent, the right-hand sum is ${I('0')} → forces ${I('y_i \\le 0 \\implies y_i = 0')} (station ${I('i')} is NOT covered!).</li>
+      <li>If <strong>at least 1</strong> nearby hub has an agent, the sum is ${I('\\ge 1')} → allows ${I('y_i = 1')} (station ${I('i')} earns its risk reward ${I('r_i')}!).</li>
+    </ul>
+  </div>
+
+  <h3>Worked Comparison &amp; Exact Branch-and-Bound Pruning Trace</h3>
   <table>
     <thead>
       <tr><th>Incident Station</th><th>Required Skill &amp; Sev.</th><th>Greedy FIFO Dispatch</th><th>OR Optimal MIP Dispatch</th></tr>
@@ -88,16 +110,12 @@ export const pdf04 = wrapDoc(
       <tr><td><strong>S9 · South Harbor</strong></td><td>Safety (Sev 8)</td><td style="color:#be123c;">Unit Alpha (Tech, 7m) — MISMATCH!</td><td style="color:#047857;font-weight:700;">Unit Echo (Safety, 4m) — MATCH ✓</td></tr>
     </tbody>
   </table>
+  <p>
+    <strong>How our Browser Solver Prunes in 0.5 ms:</strong> Suppose our solver has already discovered a valid full dispatch worth <strong>578 points</strong>.
+    Later, while testing a bad choice on S6, our partial score after 2 incidents is only <strong>190 points</strong>. Even if every single remaining incident got its absolute maximum utopia score (${I('+370')} points), the ceiling is ${I('190 + 370 = 560 < 578')} — so Branch-and-Bound <strong>immediately prunes that entire subtree</strong> without wasting a single microsecond!
+  </p>
 
-  <div class="algo">
-    <div class="algo-hdr">ALGORITHM — BRANCH-AND-BOUND WITH SUFFIX UPPER-BOUND PRUNING (Browser Engine)</div>
-    1. Precompute optimistic upper bound per remaining incident: ${I('\\text{suffixUB}[k] = \\sum_{i=k}^{|I|-1} (12 w_i + \\beta)')}.<br/>
-    2. At depth ${I('k')}, sort feasible unused agents by ${I('U_{a,k}')} descending <span class="cm">// finds strong incumbent fast!</span><br/>
-    3. <span class="kw">PRUNE</span> immediately if ${I('\\text{currentScore} + \\text{suffixUB}[k] \\le \\text{bestScore}')} <span class="cm">// cannot beat incumbent!</span><br/>
-    4. Certifies global optimum across 6 agents × 5–6 incidents in <strong>&lt; 0.6 ms</strong>!
-  </div>
-
-  <h2><span class="num-tag">6.</span> Ready-to-Run Pyomo / Gurobi Incident Dispatch &amp; MCLP Code</h2>
+  <h2><span class="num-tag">6.</span> Ready-to-Run Pyomo / Gurobi Dispatch Code</h2>
   <div class="algo">
     <div class="algo-hdr">PYTHON · PYOMO INCIDENT DISPATCH MIP</div>
 <pre class="code-pre">import pyomo.environ as pyo
@@ -118,5 +136,5 @@ m.obj = pyo.Objective(
 pyo.SolverFactory("gurobi_direct").solve(m)</pre>
   </div>
   `,
-  'DS #5 · Incident Field Staff Dispatch (Assignment & MCLP)'
+  'DS #5 · Incident Field Staff Dispatch (Beginner Deep Dive)'
 );

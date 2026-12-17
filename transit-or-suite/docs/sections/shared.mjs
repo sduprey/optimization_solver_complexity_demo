@@ -53,7 +53,7 @@ export const SHARED_CSS = `
   li { margin-bottom: 3.2px; }
   .eq-block {
     background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid #0284c7;
-    border-radius: 6px; padding: 7px 11px; margin: 7px 0 9px 0; break-inside: avoid;
+    border-radius: 6px; padding: 6px 10px; margin: 5px 0 7px 0; break-inside: avoid;
   }
   .eq-block .katex-display { margin: 0.2em 0; }
   .box {
@@ -92,8 +92,8 @@ export const SHARED_CSS = `
   .nowrap { white-space: nowrap; }
   .page-break { page-break-before: always; break-before: page; }
   .footer {
-    margin-top: 12px; padding-top: 6px; border-top: 1px solid #cbd5e1;
-    font-size: 7.8pt; color: #64748b; display: flex; justify-content: space-between;
+    margin-top: 7px; padding-top: 5px; border-top: 1px solid #cbd5e1;
+    font-size: 7.6pt; color: #64748b; display: flex; justify-content: space-between;
   }
 `;
 
