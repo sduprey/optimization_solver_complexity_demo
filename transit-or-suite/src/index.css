@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #060a12;
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.09), transparent 36%),
+      radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.08), transparent 34%),
+      radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.06), transparent 45%);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.occ-panel {
+  border-radius: 1rem;
+  border: 1px solid rgba(30, 41, 59, 0.9);
+  background: linear-gradient(180deg, rgba(13, 21, 36, 0.94) 0%, rgba(8, 13, 24, 0.97) 100%);
+  box-shadow: 0 14px 32px -14px rgba(0, 0, 0, 0.72);
+}
+
+.occ-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  background-color: rgba(15, 23, 42, 0.78);
+  padding: 0.25rem 0.6rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.occ-chip:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.95); opacity: 0.75; }
+  70% { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.pulse-ring {
+  animation: pulseRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #050911;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
