@@ -1,116 +1,246 @@
-import { D, I, wrapDoc } from './shared.mjs';
+import { I, D, wrapDoc } from './shared.mjs';
 
 export const pdf04 = wrapDoc(
-  '04 · Incident Field Staff Dispatch — Rigorous Graph, TU, Hungarian & MCLP Monograph',
+  '04 · Répartition des Agents sur Incident — Graphes, Totale Unimodularité, Hongrois & MCLP',
   '#f43f5e',
-  'WORKSTREAM DS #5 · EMERGENCY DISPATCH & LOCATION-ALLOCATION MONOGRAPH',
-  'Complete proofs and algorithms for real-time field staff dispatch: inductive correctness of Floyd–Warshall, complete 4-line inductive proof of Bipartite Total Unimodularity (Ghouila–Houri + Hoffman–Kruskal), the exact Primal-Dual Hungarian Algorithm with a fully verified 3×3 matrix solve, fractional-vertex proof that MCLP is NOT TU, and Branch-and-Bound pruning.',
-  ['Floyd–Warshall Induction Proof', 'Ghouila–Houri TU Proof', 'Hoffman–Kruskal Theorem', 'Primal-Dual Hungarian', 'MCLP Fractional Counterexample', 'Branch-and-Bound'],
+  'CHANTIER DS #5 · AFFECTATION D’URGENCE ET LOCALISATION PRÉVENTIVE',
+  'Cours mathématique intégral sur l’affectation temps réel d’agents de terrain : dictionnaire complet des notations, preuve par récurrence de Floyd–Warshall, démonstration complète (récurrence + Laplace + Cramer) de la Totale Unimodularité bipartie (Ghouila–Houri & Hoffman–Kruskal), algorithme Hongrois primal-dual résolu intégralement à la main sur une matrice 3×3, contre-exemple à seconds membres entiers (det = 2) prouvant que le MCLP n’est pas TU, et code Pyomo commenté en français.',
+  [
+    'Récurrence Floyd–Warshall',
+    'Preuve TU (Ghouila–Houri)',
+    'Hoffman–Kruskal',
+    'Hongrois 3×3 Complet',
+    'MCLP Contre-exemple det=2',
+    'Pyomo + Gurobi',
+  ],
   `
-  <h2><span class="num-tag">1.</span> Shortest-Path Transit Graph &amp; Inductive Proof of Floyd–Warshall</h2>
+  <h2><span class="num-tag">1.</span> Problème Métier et Dictionnaire Complet des Notations</h2>
   <p>
-    Model the transit network as a positively weighted undirected graph ${I('G = (V, E, w)')} with ${I('|V| = n')} stations and edge travel times ${I('w_{uv} > 0')}.
-    Before solving any dispatch MIP, we require the all-pairs shortest-path travel-time matrix ${I('t_{u,v}')}.
-    Label vertices ${I('\\{1, 2, \\dots, n\\}')} and define ${I('d_{ij}^{(k)}')} as the minimum travel time of a path from ${I('i')} to ${I('j')} whose <em>strictly intermediate</em> vertices belong to ${I('\\{1, \\dots, k\\}')}.
-  </p>
-  ${D('d_{ij}^{(0)} = \\begin{cases} 0 & i = j \\\\ w_{ij} & (i,j) \\in E \\\\ +\\infty & \\text{otherwise}, \\end{cases} \\qquad d_{ij}^{(k)} = \\min\\Big(d_{ij}^{(k-1)},\\; d_{ik}^{(k-1)} + d_{kj}^{(k-1)}\\Big) \\quad (k = 1,\\dots,n).')}
-  <p>
-    <strong>Inductive Proof of Correctness:</strong> Base case ${I('k=0')} uses no intermediate vertices (exact direct edges).
-    Inductive step: any simple shortest path ${I('P')} from ${I('i')} to ${I('j')} using intermediates in ${I('\\{1,\\dots,k\\}')} either (a) never visits ${I('k')} — so its optimal length is ${I('d_{ij}^{(k-1)}')} — or (b) visits ${I('k')} exactly once (since ${I('w > 0')} precludes negative cycles), splitting into two optimal subpaths ${I('i \\rightsquigarrow k')} and ${I('k \\rightsquigarrow j')} with intermediates in ${I('\\{1,\\dots,k-1\\}')} of total length ${I('d_{ik}^{(k-1)} + d_{kj}^{(k-1)}')}. Taking the minimum proves ${I('d_{ij}^{(n)} = t_{i,j}')} in ${I('\\Theta(n^3)')} time. <strong>Q.E.D.</strong>
+    Lorsqu’une série d’incidents simultanés frappe le réseau (panne d’aiguillage, malaise voyageur, colis suspect, agression), le PCC doit
+    affecter en quelques millisecondes ses équipes d’intervention mobiles (Sécurité, Technique, Information voyageurs) tout en respectant un
+    délai maximal contractuel (<strong>SLA</strong> ${I('T_{\\max}')}). En amont, avant que les incidents ne surviennent, DS #5 doit aussi
+    positionner ses agents de réserve sur les stations stratégiques (problème de couverture maximale <strong>MCLP</strong>).
   </p>
 
-  <h2><span class="num-tag">2.</span> Bipartite Assignment MIP &amp; Exact Proof of Total Unimodularity (TU)</h2>
-  <p>
-    Given field agents ${I('a \\in A')}, active incidents ${I('i \\in I')}, SLA threshold ${I('T_{\\max}')}, and feasible set ${I('E_F = \\{(a,i) : t_{a,i} \\le T_{\\max}\\}')}, maximize total utility ${I('U_{a,i} = 12 w_i + \\beta\\,\\mathbb{1}[\\text{skill}_a=\\text{req}_i] - \\gamma t_{a,i}')}:
-  </p>
-  ${D('\\begin{aligned} \\max_{x}\\quad & \\sum_{(a,i) \\in E_F} U_{a,i}\\, x_{a,i} \\qquad \\text{s.t.}\\quad \\sum_{i:(a,i)\\in E_F} x_{a,i} \\le 1 \\;(\\forall a \\in A), \\qquad \\sum_{a:(a,i)\\in E_F} x_{a,i} \\le 1 \\;(\\forall i \\in I), \\qquad x_{a,i} \\in \\{0, 1\\}. \\end{aligned}')}
+  <table class="flow-table">
+    <thead>
+      <tr><th>Symbole</th><th>Type / Domaine</th><th>Signification concrète</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap">${I('G = (V, E, w)')}</td><td>Graphe pondéré</td><td>Réseau de ${I('|V| = n')} stations reliées par des arcs ${I('(u,v) \\in E')} de temps de trajet strictement positif ${I('w_{uv} > 0')} (min).</td></tr>
+      <tr><td class="nowrap">${I('t_{u,v} \\in \\mathbb{R}_+')}</td><td>Matrice ${I('n \\times n')}</td><td>Plus court temps de parcours entre la station ${I('u')} et la station ${I('v')} (calculé par Floyd–Warshall).</td></tr>
+      <tr><td class="nowrap">${I('A, \\; I')}</td><td>Ensembles finis</td><td>Ensemble des agents disponibles (${I('a \\in A')}) et ensemble des incidents actifs (${I('i \\in I')}).</td></tr>
+      <tr><td class="nowrap">${I('E_F = \\{(a,i) : t_{a,i} \\le T_{\\max}\\}')}</td><td>Arcs admissibles</td><td>Couples (agent, incident) respectant le délai d’intervention SLA ${I('T_{\\max}')} (ex. : 12 minutes).</td></tr>
+      <tr><td class="nowrap">${I('x_{a,i} \\in \\{0, 1\\}')}</td><td>Variable binaire</td><td>Vaut ${I('1')} si l’agent ${I('a')} est dépêché sur l’incident ${I('i')}, et ${I('0')} sinon.</td></tr>
+      <tr><td class="nowrap">${I('U_{a,i} \\in \\mathbb{R}')}</td><td>Score d’utilité</td><td>${I('U_{a,i} = 12 w_i + \\beta\\,\\mathbb{1}[\\text{comp}_a = \\text{req}_i] - \\gamma\\, t_{a,i}')} (gravité ${I('w_i')}, adéquation métier, temps de trajet).</td></tr>
+      <tr><td class="nowrap">${I('N(i) = \\{j \\in V : t_{j,i} \\le T_{\\max}\\}')}</td><td>Voisinage SLA</td><td>Ensemble des stations de veille ${I('j')} capables d’atteindre la station ${I('i')} en moins de ${I('T_{\\max}')} minutes.</td></tr>
+    </tbody>
+  </table>
 
-  <div class="box box-sky">
-    <div class="box-title">Theorem 1 (Total Unimodularity of Bipartite Incidence Matrices — Complete Inductive Proof)</div>
-    Let ${I('M')} be the constraint matrix of the assignment problem above (rows partitioned into agent rows ${I('R_A')} and incident rows ${I('R_I')}). We prove by induction on ${I('k')} that <strong>every ${I('k \\times k')} square submatrix ${I('B')} of ${I('M')} has ${I('\\det(B) \\in \\{-1, 0, +1\\}')}</strong>:
-    <ul style="margin:3px 0 0 0;">
-      <li><strong>Base case (${I('k = 1')}):</strong> Every entry of ${I('M')} lies in ${I('\\{0, 1\\}')}, so ${I('\\det(B) \\in \\{0, 1\\}')}.</li>
-      <li><strong>Inductive step (${I('k \\ge 2')}):</strong> Take any ${I('k \\times k')} submatrix ${I('B')}. Since each column of ${I('M')} has at most one 1 in ${I('R_A')} and at most one 1 in ${I('R_I')}, examine the column sums of ${I('B')}:
-        <br/>&nbsp;&nbsp;(i) <em>Some column of ${I('B')} is all zeros:</em> then ${I('\\det(B) = 0')}.
-        <br/>&nbsp;&nbsp;(ii) <em>Some column of ${I('B')} has exactly one 1:</em> cofactor (Laplace) expansion along that column gives ${I('\\det(B) = \\pm \\det(B\')')} where ${I('B\'')} is ${I('(k-1)\\times(k-1)')}; by the inductive hypothesis, ${I('\\det(B) \\in \\{-1, 0, +1\\}')}.
-        <br/>&nbsp;&nbsp;(iii) <em>Every column of ${I('B')} has exactly two 1s:</em> then every column has one 1 in ${I('R_A \\cap B')} and one 1 in ${I('R_I \\cap B')}! Therefore ${I('\\sum_{r \\in R_A \\cap B} B_r - \\sum_{r \\in R_I \\cap B} B_r = \\mathbf{0}^\\top')} — the rows of ${I('B')} are linearly dependent, so ${I('\\det(B) = 0')}! <strong>Q.E.D.</strong></li>
+  <h2><span class="num-tag">2.</span> Calcul des Plus Courts Chemins : Preuve par Récurrence de Floyd–Warshall</h2>
+  <p>
+    Avant d’optimiser l’affectation, nous devons connaître le temps de trajet minimal ${I('t_{i,j}')} entre <em>toutes</em> les paires de stations
+    ${I('(i, j) \\in V \\times V')}. Numérotons les stations ${I('\\{1, 2, \\dots, n\\}')} et définissons ${I('d_{ij}^{(k)}')} comme la durée minimale
+    d’un chemin de ${I('i')} à ${I('j')} dont tous les sommets <strong>strictement intermédiaires</strong> (hors extrémités ${I('i')} et ${I('j')})
+    appartiennent à l’ensemble ${I('\\{1, \\dots, k\\}')}.
+  </p>
+  ${D(`d_{ij}^{(0)} = \\begin{cases} 0 & \\text{si } i = j, \\\\ w_{ij} & \\text{si } (i, j) \\in E, \\\\ +\\infty & \\text{sinon,} \\end{cases} \\qquad\\qquad
+       d_{ij}^{(k)} = \\min\\Big( d_{ij}^{(k-1)},\\;\\; d_{ik}^{(k-1)} + d_{kj}^{(k-1)} \\Big) \\qquad (k = 1, \\dots, n).`)}
+
+  <div class="box box-slate">
+    <div class="box-title">Preuve complète de correction par récurrence sur ${I('k \\in \\{0, 1, \\dots, n\\}')}</div>
+    <ul style="margin-bottom:0;">
+      <li><strong>Initialisation (${I('k = 0')}) :</strong> L’ensemble des sommets intermédiaires autorisés est vide (${I('\\emptyset')}). Un chemin ne peut donc emprunter qu’une arête directe (ou rester sur place si ${I('i=j')}), ce qui coïncide exactement avec ${I('d_{ij}^{(0)}')}.</li>
+      <li><strong>Hérédité (${I('k-1 \\implies k')}) :</strong> Supposons que ${I('d_{uv}^{(k-1)}')} donne le plus court chemin exact pour toute paire ${I('(u,v)')} n’utilisant que des intermédiaires dans ${I('\\{1,\\dots,k-1\\}')}. Considérons un plus court chemin élémentaire ${I('P')} de ${I('i')} à ${I('j')} n’utilisant que des intermédiaires dans ${I('\\{1,\\dots,k\\}')} (il existe un chemin élémentaire sans boucle car tous les poids ${I('w > 0')}). Deux cas exhaustifs :
+        (a) <em>${I('P')} ne passe pas par ${I('k')}</em> : tous ses intermédiaires sont dans ${I('\\{1,\\dots,k-1\\}')}, donc sa longueur optimale est ${I('d_{ij}^{(k-1)}')} ;
+        (b) <em>${I('P')} passe exactement une fois par ${I('k')}</em> : il se décompose en un sous-chemin optimal ${I('i \\leadsto k')} suivi d’un sous-chemin optimal ${I('k \\leadsto j')}, chacun n’utilisant plus que des intermédiaires dans ${I('\\{1,\\dots,k-1\\}')}, de longueur totale ${I('d_{ik}^{(k-1)} + d_{kj}^{(k-1)}')}.
+        Le minimum des deux cas est donc exactement ${I('d_{ij}^{(k)}')}.</li>
+      <li><strong>Conclusion (${I('k = n')}) :</strong> Pour ${I('k = n')}, tous les sommets de ${I('V')} sont autorisés, donc ${I('d_{ij}^{(n)} = t_{i,j}')} en temps exact ${I('\\Theta(n^3)')} (3 boucles imbriquées de taille ${I('n')}). ${I('\\blacksquare')}</li>
     </ul>
-    <strong>Corollary (Hoffman–Kruskal Theorem):</strong> Because ${I('M')} is TU and right-hand side ${I('b = \\mathbf{1}')} is integer, for any LP basis ${I('B')} we have ${I('B^{-1} = \\frac{1}{\\det(B)}\\,\\mathrm{adj}(B) \\in \\mathbb{Z}^{m\\times m}')} (since ${I('\\det(B) = \\pm 1')}). Thus every basic feasible solution ${I('x_B = B^{-1} b')} is <strong>guaranteed integer ${I('\\{0,1\\}')}</strong> — no Branch-and-Bound needed!
   </div>
 
-  <div class="page-break"></div>
-  <h2><span class="num-tag">3.</span> The Exact Primal-Dual Hungarian Algorithm (Kuhn–Munkres, ${I('O(n^3)')})</h2>
+  <h2><span class="num-tag">3.</span> Affectation Bipartie et Preuve Complète de la Totale Unimodularité (TU)</h2>
   <p>
-    Write the LP relaxation of minimum-cost complete assignment (${I('\\min \\sum_{a,i} c_{ai} x_{ai}')} s.t. ${I('\\sum_i x_{ai}=1,\\; \\sum_a x_{ai}=1,\\; x \\ge 0')}) and its exact <strong>Dual LP</strong> with node potentials ${I('u_a, v_i \\in \\mathbb{R}')}:
+    Maximiser l’utilité totale d’intervention en n’affectant chaque agent qu’à au plus un incident et chaque incident qu’à au plus un agent s’écrit :
   </p>
-  ${D('\\text{(Dual LP)}\\quad \\max_{u, v}\\; \\sum_{a=1}^n u_a + \\sum_{i=1}^n v_i \\qquad \\text{s.t.}\\quad u_a + v_i \\le c_{ai} \\;\\;(\\forall a, i).')}
+  ${D(`\\begin{aligned}
+    \\max_{x} \\quad & \\sum_{(a,i) \\in E_F} U_{a,i}\\, x_{a,i} \\\\[3pt]
+    \\text{s.c.} \\quad & \\sum_{i : (a,i) \\in E_F} x_{a,i} \\le 1 \\;\\; (\\forall a \\in A), \\qquad
+       \\sum_{a : (a,i) \\in E_F} x_{a,i} \\le 1 \\;\\; (\\forall i \\in I), \\qquad
+       x_{a,i} \\in \\{0, 1\\}.
+  \\end{aligned}`)}
   <p>
-    By <strong>Complementary Slackness</strong>, a matching ${I('x^*')} and dual feasible potentials ${I('(u^*, v^*)')} are jointly optimal <strong>if and only if</strong> every matched edge lies in the <strong>tight equality subgraph</strong> ${I('E_{u,v} = \\{(a,i) : u_a + v_i = c_{ai}\\}')}!
+    Étonnamment, même si les variables sont binaires, ce problème n’a <strong>aucun besoin de Branch-and-Bound</strong> : sa simple relaxation LP
+    (${I('0 \\le x_{a,i} \\le 1')}) renvoie <em>automatiquement</em> une solution entière ${I('\\{0,1\\}')} ! Démontrons-le de A à Z sans rien admettre.
   </p>
+
+  <div class="box-flow box-emerald">
+    <div class="box-title">Théorème 1 (Totale Unimodularité des Graphes Bipartis — Ghouila–Houri &amp; Hoffman–Kruskal) — Preuve Complète</div>
+    <p>
+      <strong>Définition :</strong> Une matrice ${I('M')} à coefficients entiers est dite <strong>Totalement Unimodulaire (TU)</strong> si
+      <em>toute</em> sous-matrice carrée ${I('B')} extraite de ${I('M')} (de toute taille ${I('k \\times k')}) possède un déterminant dans
+      ${I('\\{-1,\\; 0,\\; +1\\}')}.
+    </p>
+    <p>
+      <strong>Structure de la matrice ${I('M')} de l’affectation bipartie :</strong> Chaque colonne correspond à une variable ${I('x_{a,i}')}.
+      Les lignes de ${I('M')} se partitionnent en deux blocs disjoints : les lignes « Agents » ${I('R_A')} et les lignes « Incidents » ${I('R_I')}.
+      Dans la colonne de ${I('x_{a,i}')}, il y a exactement <strong>un 1</strong> dans la ligne de l’agent ${I('a \\in R_A')},
+      <strong>un 1</strong> dans la ligne de l’incident ${I('i \\in R_I')}, et des <strong>0 partout ailleurs</strong> !
+    </p>
+    <p><strong>Preuve par récurrence sur la taille ${I('k \\ge 1')} de la sous-matrice carrée ${I('B')} :</strong></p>
+    <ol>
+      <li><strong>Cas de base (${I('k = 1')}) :</strong> Une sous-matrice ${I('1 \\times 1')} est un seul coefficient de ${I('M')}, qui vaut ${I('0')} ou ${I('1')}. Donc ${I('\\det(B) \\in \\{0, 1\\} \\subset \\{-1, 0, +1\\}')}.</li>
+      <li><strong>Étape d’hérédité (${I('k \\ge 2')}) :</strong> Supposons la propriété vraie pour toute sous-matrice de taille ${I('(k-1) \\times (k-1)')}.
+        Prenons une sous-matrice carrée ${I('B')} de taille ${I('k \\times k')} extraite de ${I('M')}. Chaque colonne de ${I('B')} a encore au plus un 1 dans
+        ${I('R_A \\cap B')} et au plus un 1 dans ${I('R_I \\cap B')} (donc 0, 1 ou 2 « 1 » au total). Trois cas exhaustifs :
+        <ul>
+          <li><em>Cas (i) — Une colonne de ${I('B')} ne contient que des 0 :</em> une matrice ayant une colonne nulle a un déterminant nul : ${I('\\det(B) = 0 \\in \\{-1,0,+1\\}')}.</li>
+          <li><em>Cas (ii) — Une colonne ${I('j')} de ${I('B')} contient exactement un seul 1 (en ligne ${I('r')}) :</em> par la formule de
+            <strong>développement par cofacteurs (Laplace)</strong> le long de la colonne ${I('j')}, il ne reste qu’un seul terme :
+            ${I('\\det(B) = (-1)^{r+j} \\cdot 1 \\cdot \\det(B\') = \\pm \\det(B\')')}, où ${I('B\'')} est la sous-matrice ${I('(k-1) \\times (k-1)')}
+            obtenue en supprimant la ligne ${I('r')} et la colonne ${I('j')}. Par hypothèse de récurrence, ${I('\\det(B\') \\in \\{-1,0,+1\\}')}, donc ${I('\\det(B) \\in \\{-1,0,+1\\}')} !</li>
+          <li><em>Cas (iii) — Chaque colonne de ${I('B')} contient exactement deux 1 :</em> alors chaque colonne de ${I('B')} a obligatoirement
+            <em>exactement un 1</em> dans le bloc haut ${I('R_A \\cap B')} et <em>exactement un 1</em> dans le bloc bas ${I('R_I \\cap B')} !
+            Faisons la somme des lignes du bloc haut moins la somme des lignes du bloc bas : dans chaque colonne, on calcule ${I('1 - 1 = 0')} !
+            Autrement dit :
+            ${D(`\\sum_{r \\in R_A \\cap B} B_r \\;-\\; \\sum_{r \\in R_I \\cap B} B_r \\;=\\; \\mathbf{0}^\\top.`)}
+            Les lignes de ${I('B')} sont donc <strong>linéairement dépendantes</strong> (combinaison linéaire non triviale nulle), ce qui implique
+            immédiatement ${I('\\det(B) = 0 \\in \\{-1, 0, +1\\}')} ! ${I('\\blacksquare')}
+          </li>
+        </ul>
+      </li>
+    </ol>
+    <p style="margin-bottom:0;">
+      <strong>Corollaire (Théorème de Hoffman–Kruskal via la Règle de Cramer) :</strong> En ajoutant les variables d’écart ${I('s \\ge 0')}, le système
+      devient ${I('[M \\; I]\\tilde{x} = \\mathbf{1}')} (qui reste TU !). À tout sommet (solution de base) du polyèdre LP, les variables de base vérifient
+      ${I('B x_B = b')} où ${I('B')} est une sous-matrice carrée inversible (${I('\\det(B) \\ne 0')}). Puisque ${I('M')} est TU, ${I('\\det(B) = \\pm 1')} !
+      Par la formule exacte de l’inverse via la matrice des cofacteurs (comatrice ${I('\\operatorname{adj}(B)')}, qui n’est faite que de déterminants de sous-matrices entières, donc entière) :
+      ${D(`B^{-1} \\;=\\; \\frac{1}{\\det(B)}\\, \\operatorname{adj}(B) \\;=\\; \\pm \\operatorname{adj}(B) \\;\\in\\; \\mathbb{Z}^{m \\times m} \\quad\\Longrightarrow\\quad x_B = B^{-1} b \\;\\in\\; \\mathbb{Z}^m.`)}
+      Chaque sommet du polyèdre LP est donc <strong>garanti 100% entier</strong> (${I('\\{0,1\\}')}) pour tout second membre entier ${I('b')} ! ${I('\\blacksquare')}
+    </p>
+  </div>
+
+  <h2><span class="num-tag">4.</span> L’Algorithme Hongrois Primal–Dual (Kuhn–Munkres, ${I('O(n^3)')}) Résolu Pas à Pas</h2>
+  <p>
+    Pour résoudre l’affectation encore plus vite qu’un solveur LP (en quelques millisecondes), l’<strong>Algorithme Hongrois</strong>
+    exploite directement la Dualité LP (Guide 00, Section 3). Pour un problème de minimisation de coût ${I('\\min \\sum_{a,i} c_{ai} x_{ai}')}
+    s.c. ${I('\\sum_i x_{ai} = 1')}, ${I('\\sum_a x_{ai} = 1')}, ${I('x_{ai} \\ge 0')}, associons un potentiel ${I('u_a \\in \\mathbb{R}')} à chaque
+    agent et un potentiel ${I('v_i \\in \\mathbb{R}')} à chaque incident. Le <strong>Dual LP exact</strong> est :
+  </p>
+  ${D(`(\\text{Dual LP}) \\qquad \\max_{u, v \\in \\mathbb{R}^n} \\; \\sum_{a=1}^n u_a + \\sum_{i=1}^n v_i \\qquad \\text{s.c.} \\quad u_a + v_i \\le c_{ai} \\quad (\\forall a, i).`)}
+  <p>
+    Définissons le <strong>coût réduit</strong> ${I('\\bar{c}_{ai} = c_{ai} - u_a - v_i \\ge 0')} (dual réalisable). Par le théorème des
+    <strong>écarts complémentaires</strong> (Guide 00, Théorème 3), un couplage complet ${I('M')} de taille ${I('n')} et des potentiels
+    ${I('(u,v)')} sont mutuellement optimaux <em>si et seulement si</em> chaque arête sélectionnée ${I('(a,i) \\in M')} possède un coût réduit
+    nul (${I('\\bar{c}_{ai} = 0')}, c.-à-d. appartient au <strong>sous-graphe tendu</strong> ${I('E_{u,v} = \\{(a,i) : u_a + v_i = c_{ai}\\}')}).
+  </p>
+
   <div class="algo">
-    <div class="algo-hdr">ALGORITHM — PRIMAL-DUAL HUNGARIAN METHOD</div>
-    1. Initialize dual-feasible potentials: ${I('u_a = \\min_i c_{ai}')} (row minima), then ${I('v_i = \\min_a (c_{ai} - u_a)')} (column minima of reduced matrix ${I('\\bar{c}_{ai} = c_{ai} - u_a - v_i \\ge 0')}).<br/>
-    2. Find a maximum cardinality matching ${I('M')} in the tight graph ${I('E_{u,v} = \\{(a,i) : \\bar{c}_{ai} = 0\\}')} (via augmenting paths).<br/>
-    3. <span class="kw">IF</span> ${I('|M| = n')} <span class="kw">RETURN</span> ${I('M')} (certified global optimum by Strong Duality: ${I('\\sum_{(a,i)\\in M} c_{ai} = \\sum u_a + \\sum v_i')}!).<br/>
-    4. <span class="kw">ELSE</span> by <strong>König&rsquo;s Theorem</strong>, let ${I('S \\subseteq A')} (alternating-tree reachable agents) and ${I('T \\subseteq I')} (reachable incidents) define a minimum vertex cover ${I('(A\\setminus S) \\cup T')} of size ${I('|M| < n')}. Compute exact dual step:<br/>
-    &nbsp;&nbsp;&nbsp;${I('\\Delta = \\min_{a \\in S,\\; i \\notin T} (c_{ai} - u_a - v_i) > 0')}.<br/>
-    5. Update ${I('u_a \\leftarrow u_a + \\Delta\\; (a \\in S)')} and ${I('v_i \\leftarrow v_i - \\Delta\\; (i \\in T)')} (keeps all ${I('\\bar{c}_{ai} \\ge 0')}, increases dual objective by ${I('(|S|-|T|)\\Delta > 0')}, and creates at least one new tight zero edge!). Go to Step 2.
+    <div class="algo-hdr">ALGORITHME — MÉTHODE HONGROISE PRIMAL–DUALE EXACTE</div>
+    1. <strong>Initialisation duale réalisable :</strong> u_a = min_i c_{ai} (minimum de chaque ligne), puis v_i = min_a (c_{ai} − u_a) (minimum de chaque colonne après soustraction des lignes). Par construction, c̄_{ai} = c_{ai} − u_a − v_i ≥ 0 partout.<br/>
+    2. <strong>Couplage maximum dans les zéros :</strong> Trouver un couplage de cardinalité maximale M dans le graphe tendu E_{u,v} = {(a,i) : c̄_{ai} = 0}.<br/>
+    3. <strong>Test d’arrêt (Dualité Forte) :</strong> SI |M| = n, RETOURNER M ! Car ∑_{(a,i)∈M} c_{ai} = ∑ u_a + ∑ v_i (optimum global certifié !).<br/>
+    4. <strong>Mise à jour duale (Théorème de König) :</strong> SINON (|M| &lt; n), construisons l’arbre alternant depuis les agents non couplés : soit S ⊆ A l’ensemble des agents atteignables et T ⊆ I les incidents atteignables. On a toujours |S| &gt; |T| (car S contient les agents libres plus exactement un agent par incident de T !). Aucun zéro ne relie S à I ∖ T, donc :<br/>
+       &nbsp;&nbsp;&nbsp;&nbsp;Δ = min_{a ∈ S, i ∉ T} c̄_{ai} &gt; 0.<br/>
+    5. <strong>Actualiser les potentiels :</strong> u_a ← u_a + Δ (∀ a ∈ S) et v_i ← v_i − Δ (∀ i ∈ T).<br/>
+       &nbsp;&nbsp;&nbsp;&nbsp;• Sur S × (I ∖ T) : c̄_{ai} diminue de Δ (reste ≥ 0 et crée au moins un NOUVEAU zéro !).<br/>
+       &nbsp;&nbsp;&nbsp;&nbsp;• Sur (A ∖ S) × T : c̄_{ai} augmente de Δ (reste ≥ 0). Sur S × T et (A ∖ S) × (I ∖ T) : inchangé !<br/>
+       &nbsp;&nbsp;&nbsp;&nbsp;• L’objectif dual augmente strictement de (|S| − |T|)·Δ &gt; 0 ! Retourner à l’Étape 2.
   </div>
 
-  <div class="box box-amber">
-    <div class="box-title">Complete Verified 3×3 Worked Solve (Zero Steps Skipped!)</div>
-    Cost matrix ${I('C = \\begin{pmatrix} 8 & 4 & 7 \\\\ 5 & 2 & 3 \\\\ 9 & 4 & 8 \\end{pmatrix}')}:
-    <ol style="margin:2px 0 0 0;">
-      <li><strong>Row minima ${I('u = (4, 2, 4)')}:</strong> ${I('C - u = \\begin{pmatrix} 4 & 0 & 3 \\\\ 3 & 0 & 1 \\\\ 5 & 0 & 4 \\end{pmatrix}')}. <strong>Col minima ${I('v = (3, 0, 1)')}:</strong> ${I('\\bar{C} = \\begin{pmatrix} 1 & 0 & 2 \\\\ 0 & 0 & 0 \\\\ 2 & 0 & 3 \\end{pmatrix}')}. Dual value = ${I('(4+2+4)+(3+0+1) = 14')}.</li>
-      <li><strong>Max matching in zeros:</strong> Only size 2! (Row 1→Col 2, Row 2→Col 1; Row 3 has only Col 2 which is taken!). Alternating tree from unmatched Row 3 gives ${I('S = \\{1, 3\\}')} and ${I('T = \\{2\\}')} (notice ${I('|S| - |T| = 1 > 0')}!).</li>
-      <li><strong>Exact dual step:</strong> Minimum over ${I('a \\in \\{1,3\\},\\; i \\in \\{1,3\\}')} is ${I('\\Delta = \\min(\\bar{c}_{11}, \\bar{c}_{13}, \\bar{c}_{31}, \\bar{c}_{33}) = \\min(1, 2, 2, 3) = \\mathbf{1}')}!</li>
-      <li><strong>Update potentials:</strong> ${I('u \\leftarrow (5, 2, 5),\\; v \\leftarrow (3, -1, 1)')}. New reduced matrix: ${I('\\bar{C} = \\begin{pmatrix} 0 & 0 & 1 \\\\ 0 & 1 & 0 \\\\ 1 & 0 & 2 \\end{pmatrix}')}.</li>
-      <li><strong>Size-3 tight matching found!</strong> Row 1→Col 1 (8), Row 2→Col 3 (3), Row 3→Col 2 (4). Total primal cost = ${I('8 + 3 + 4 = \\mathbf{15}')}. Dual objective = ${I('(5+2+5) + (3-1+1) = \\mathbf{15}')} → <strong>Primal = Dual = 15 (Certified Global Optimum!).</strong></li>
+  <div class="box-flow box-amber">
+    <div class="box-title">Résolution Complète à la Main sur une Matrice 3×3 (Zéro Étape Sautée !)</div>
+    <p>Soit la matrice des temps de trajet (en min) ${I('C = \\begin{pmatrix} 8 & 4 & 7 \\\\ 5 & 2 & 3 \\\\ 9 & 4 & 8 \\end{pmatrix}')} (3 agents en lignes, 3 incidents en colonnes) :</p>
+    <ol style="margin-bottom:0;">
+      <li><strong>Étape 1 (Potentiels initiaux) :</strong>
+        Minima des lignes : ${I('u = (4,\\; 2,\\; 4)')}. Soustraction des lignes :
+        ${I('C - u = \\begin{pmatrix} 4 & 0 & 3 \\\\ 3 & 0 & 1 \\\\ 5 & 0 & 4 \\end{pmatrix}')}.
+        Minima des colonnes : ${I('v = (3,\\; 0,\\; 1)')}. Matrice réduite :
+        ${I('\\bar{C} = \\begin{pmatrix} 1 & 0 & 2 \\\\ 0 & 0 & 0 \\\\ 2 & 0 & 3 \\end{pmatrix}')}.
+        Valeur duale actuelle : ${I('\\sum u_a + \\sum v_i = (4+2+4) + (3+0+1) = \\mathbf{14}')}.</li>
+      <li><strong>Étape 2 (Couplage max dans les zéros de ${I('\\bar{C}')}) :</strong>
+        La ligne 1 n’a qu’un zéro en col. 2 ; la ligne 3 n’a aussi qu’un zéro en col. 2 ! Elles se disputent la même colonne.
+        Couplage maximal de taille 2 seulement : ${I('M = \\{(1,2),\\; (2,1)\\}')} (la ligne 3 reste libre).</li>
+      <li><strong>Étape 4 (Arbre alternant et pas dual ${I('\\Delta')}) :</strong>
+        On part de la ligne libre ${I('3')} (${I('S = \\{3\\}')}). De la ligne 3, un zéro mène à la colonne ${I('2')} (${I('T = \\{2\\}')}).
+        La colonne 2 est couplée à la ligne ${I('1')}, qui rejoint donc ${I('S = \\{1, 3\\}')} !
+        Vérifions : ${I('|S| - |T| = 2 - 1 = 1 > 0')}. Calculons le minimum hors de ${I('T')}, c.-à-d. sur ${I('a \\in \\{1,3\\},\\; i \\in \\{1,3\\}')} :
+        ${D(`\\Delta \\;=\\; \\min\\big(\\bar{c}_{11},\\; \\bar{c}_{13},\\; \\bar{c}_{31},\\; \\bar{c}_{33}\\big) \\;=\\; \\min(1,\\; 2,\\; 2,\\; 3) \\;=\\; \\mathbf{1}.`)}
+      </li>
+      <li><strong>Étape 5 (Mise à jour des potentiels) :</strong>
+        On ajoute ${I('\\Delta = 1')} à ${I('u_1, u_3')} et on retranche ${I('1')} à ${I('v_2')} :
+        ${I('u \\leftarrow (5,\\; 2,\\; 5)')}, ${I('v \\leftarrow (3,\\; -1,\\; 1)')}.
+        Nouvelle matrice réduite : ${I('\\bar{C} = \\begin{pmatrix} 0 & 0 & 1 \\\\ 0 & 1 & 0 \\\\ 1 & 0 & 2 \\end{pmatrix}')}.
+        Remarquez que le nouveau zéro ${I('(1,1)')} vient d’apparaître, et l’objectif dual est passé à ${I('(5+2+5)+(3-1+1) = \\mathbf{15}')} (${I('14 + 1\\cdot 1')}).</li>
+      <li><strong>Étape 2 &amp; 3 (Couplage complet de taille 3 → Optimum certifié !) :</strong>
+        On choisit les zéros <strong>(1→1)</strong> (coût 8), <strong>(2→3)</strong> (coût 3) et <strong>(3→2)</strong> (coût 4).
+        Coût primal total = ${I('8 + 3 + 4 = \\mathbf{15}')} = Valeur duale <strong>15</strong> → <strong>Optimum Global Certifié par Dualité Forte !</strong></li>
     </ol>
   </div>
 
-  <div class="page-break"></div>
-  <h2><span class="num-tag">4.</span> Why Pre-Incident Coverage (MCLP) Breaks Total Unimodularity (Explicit Proof!)</h2>
+  <h2><span class="num-tag">5.</span> Pourquoi la Localisation Préventive (MCLP) Brise la Totale Unimodularité</h2>
   <p>
-    Before incidents erupt, where should DS #5 stage ${I('P_{\\text{units}}')} standby agents? The <strong>Maximal Covering Location Problem (MCLP)</strong> is:
+    Avant qu’un incident ne survienne, où positionner ${I('P_{\\text{units}}')} agents de réserve pour couvrir la plus grande part du risque réseau
+    ${I('r_i')} ? C’est le <strong>Problème de Localisation à Couverture Maximale (MCLP)</strong> :
   </p>
-  ${D('\\max_{y, z \\in \\{0,1\\}}\\; \\sum_{i \\in V} r_i\\, y_i \\qquad \\text{s.t.}\\quad y_i \\;\\le\\; \\sum_{j \\in N(i)} z_j \\quad (\\forall i \\in V), \\qquad \\sum_{j \\in V} z_j \\;\\le\\; P_{\\text{units}},')}
+  ${D(`\\max_{y, z \\in \\{0, 1\\}} \\; \\sum_{i \\in V} r_i\\, y_i \\qquad \\text{s.c.} \\quad y_i \\le \\sum_{j \\in N(i)} z_j \\;\\; (\\forall i \\in V), \\qquad \\sum_{j \\in V} z_j \\le P_{\\text{units}},`)}
   <p>
-    where ${I('N(i) = \\{j : t_{ji} \\le T_{\\max}\\}')}. <strong>Counterexample proving MCLP is NOT TU:</strong>
-    Consider a 3-station triangle where each hub covers itself and 1 clockwise neighbor (${I('N(1)=\\{1,3\\}, N(2)=\\{1,2\\}, N(3)=\\{2,3\\}')}):
-    the neighborhood matrix ${I('A = \\begin{pmatrix} 1 & 0 & 1 \\\\ 1 & 1 & 0 \\\\ 0 & 1 & 1 \\end{pmatrix}')} has determinant <strong>${I('\\det(A) = 2 \\notin \\{-1, 0, +1\\}')}</strong>, immediately refuting TU!
-    With purely <em>integer</em> right-hand sides: (i) minimum-fleet full coverage (${I('\\min \\sum z_j \\text{ s.t. } Az \\ge \\mathbf{1}')}) has fractional LP vertex ${I('z^* = A^{-1}\\mathbf{1} = (0.5, 0.5, 0.5)')} (LP value ${I('1.5')}) vs. integer optimum ${I('2')};
-    and (ii) MCLP across two disjoint such triangles (6 stations, ${I('r_i = 1')}) with <em>integer</em> budget ${I('P_{\\text{units}} = 3')} lets the LP set ${I('z_j = 0.5')} everywhere to cover all <strong>6</strong> stations (${I('y = \\mathbf{1}')}), whereas any integer ${I('z \\in \\{0,1\\}^6')} with ${I('\\sum z_j \\le 3')} puts ${I('\\le 1')} unit in at least one triangle and covers at most ${I('3 + 2 = 5')} stations (strict integrality gap ${I('6 > 5')})!
-    That odd-cycle determinant ${I('\\det(A) = 2')} is why MCLP, multi-agent team dispatch, and sequential routing require full <strong>MIP Branch-and-Bound</strong>.
+    où ${I('z_j = 1')} si un agent est pré-positionné à la station ${I('j')}, et ${I('y_i = 1')} si la station ${I('i')} est couverte sous délai SLA.
+    Ce problème ressemble à l’affectation, mais il est <strong>NP-difficile</strong> car sa matrice n’est <em>plus</em> Totalement Unimodulaire !
   </p>
 
-  <h2><span class="num-tag">5.</span> Worked 5-Incident Crisis &amp; Pyomo / Gurobi Code</h2>
+  <div class="box box-rose">
+    <div class="box-title">Contre-exemple Explicite à Seconds Membres Entiers prouvant que le MCLP n’est PAS TU</div>
+    <p style="margin-bottom:4px;">
+      Considérons un triangle de 3 stations où chaque station de veille couvre elle-même et sa voisine dans le sens horaire
+      (${I('N(1)=\\{1,3\\},\\; N(2)=\\{1,2\\},\\; N(3)=\\{2,3\\}')}). Sa matrice de voisinage est un cycle impair d’ordre 3 :
+      ${D(`A = \\begin{pmatrix} 1 & 0 & 1 \\\\ 1 & 1 & 0 \\\\ 0 & 1 & 1 \\end{pmatrix} \\quad\\Longrightarrow\\quad \\det(A) = 1(1\\cdot 1 - 0\\cdot 1) - 0 + 1(1\\cdot 1 - 1\\cdot 0) = 1 + 1 = \\mathbf{2 \\notin \\{-1, 0, +1\\}}!`)}
+    </p>
+    <p style="margin-bottom:0;">
+      <strong>Conséquences directes avec seconds membres 100% ENTIERS :</strong>
+      (1) Si l’on cherche le nombre minimal d’agents pour tout couvrir (${I('\\min \\sum z_j \\text{ s.c. } Az \\ge \\mathbf{1}')}), l’unique sommet LP
+      est fractionnaire : ${I('z^* = A^{-1}\\mathbf{1} = (0.5,\\; 0.5,\\; 0.5)')} (valeur LP = <strong>1,5</strong>) contre <strong>2</strong> en entier !
+      (2) Pour le MCLP sur deux tels triangles disjoints (6 stations, ${I('r_i = 1')}) avec un budget <em>entier</em> ${I('P_{\\text{units}} = 3')},
+      la relaxation LP pose ${I('z_j = 0.5')} partout (${I('\\sum z_j = 3')}) et couvre les <strong>6 stations</strong> (${I('y = \\mathbf{1}')}),
+      tandis que toute solution entière ${I('z \\in \\{0,1\\}^6')} avec ${I('\\sum z_j \\le 3')} place au plus 1 agent dans l’un des deux triangles
+      et couvre au maximum ${I('3 + 2 = \\mathbf{5}')} stations (saut d’intégralité strict ${I('6 > 5')} !).
+      C’est pourquoi le MCLP requiert un vrai solveur <strong>MIP Branch-and-Bound</strong>. ${I('\\blacksquare')}
+    </p>
+  </div>
+
+  <h2><span class="num-tag">6.</span> Comparaison Crise à 5 Incidents et Code Pyomo + Gurobi</h2>
   <table>
     <thead>
-      <tr><th>Incident Station</th><th>Required Skill &amp; Sev.</th><th>Greedy FIFO Dispatch (65% cov, 0% skill)</th><th>OR Optimal MIP Dispatch (100% cov, 100% skill)</th></tr>
+      <tr><th>Station d’incident</th><th>Compétence &amp; Gravité</th><th>Dispatch Glouton FIFO (65% couv., 0% comp.)</th><th>Dispatch Optimal MIP (100% couv., 100% comp.)</th></tr>
     </thead>
     <tbody>
-      <tr><td><strong>S6 · North Stadium</strong></td><td>Safety (Sev 10)</td><td style="color:#be123c;">Unit Delta (Tech, 3m) — Mismatch</td><td style="color:#047857;font-weight:700;">Unit Bravo (Safety, 10m) — Match ✓</td></tr>
-      <tr><td><strong>S5 · East Depot</strong></td><td>Tech (Sev 9)</td><td style="color:#be123c;">Unit Charlie (Info, 4m) — Mismatch</td><td style="color:#047857;font-weight:700;">Unit Alpha (Tech, 8m) — Match ✓</td></tr>
-      <tr><td><strong>S12 · Airport Rail</strong></td><td>Info (Sev 7)</td><td style="color:#be123c;">Unit Echo (Safety, 5m) — Mismatch</td><td style="color:#047857;font-weight:700;">Unit Charlie (Info, 4m) — Match ✓</td></tr>
-      <tr><td><strong>S10 · Tech Park</strong></td><td>Tech (Sev 8)</td><td style="color:#be123c;">Unit Bravo (Safety, 4m) — Mismatch</td><td style="color:#047857;font-weight:700;">Unit Delta (Tech, 4m) — Match ✓</td></tr>
-      <tr><td><strong>S9 · South Harbor</strong></td><td>Safety (Sev 8)</td><td style="color:#be123c;">Unit Alpha (Tech, 7m) — Mismatch</td><td style="color:#047857;font-weight:700;">Unit Echo (Safety, 4m) — Match ✓</td></tr>
+      <tr><td><strong>S6 · Stade Nord</strong></td><td>Sécurité (Grav. 10)</td><td style="color:#be123c;">Unité Delta (Tech, 3m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Bravo (Sécurité, 10m) — Exact ✓</td></tr>
+      <tr><td><strong>S5 · Dépôt Est</strong></td><td>Technique (Grav. 9)</td><td style="color:#be123c;">Unité Charlie (Info, 4m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Alpha (Tech, 8m) — Exact ✓</td></tr>
+      <tr><td><strong>S12 · Aéroport Rail</strong></td><td>Info Voy. (Grav. 7)</td><td style="color:#be123c;">Unité Echo (Sécurité, 5m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Charlie (Info, 4m) — Exact ✓</td></tr>
+      <tr><td><strong>S10 · Technopôle</strong></td><td>Technique (Grav. 8)</td><td style="color:#be123c;">Unité Bravo (Sécurité, 4m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Delta (Tech, 4m) — Exact ✓</td></tr>
+      <tr><td><strong>S9 · Port Sud</strong></td><td>Sécurité (Grav. 8)</td><td style="color:#be123c;">Unité Alpha (Tech, 7m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Echo (Sécurité, 4m) — Exact ✓</td></tr>
     </tbody>
   </table>
 
   <div class="algo">
-    <div class="algo-hdr">PYTHON · PYOMO + GUROBI INCIDENT DISPATCH MIP</div>
+    <div class="algo-hdr">PYTHON · AFFECTATION D’AGENTS SUR INCIDENTS (PYOMO + GUROBI)</div>
 <pre class="code-pre">import pyomo.environ as pyo
-m = pyo.ConcreteModel()
-E_F = [(a, i) for a in Agents for i in Incidents if dist[home[a], i] <= T_max]
-m.x = pyo.Var(E_F, domain=pyo.Binary)
+
+m = pyo.ConcreteModel("Dispatch_Agents_Incident_DS5")
+# Filtrage préalable des arcs admissibles respectant le SLA T_max (temps issus de Floyd-Warshall)
+E_F = [(a, i) for a in Agents for i in Incidents if dist[base[a], i] <= T_max]
+m.x = pyo.Var(E_F, domain=pyo.Binary)                     # (même en continu [0,1], solution entière par TU !)
+
+# Contraintes biparties : au plus 1 incident par agent et au plus 1 agent par incident
 m.ag  = pyo.Constraint(Agents, rule=lambda m, a: sum(m.x[a, i] for (aa, i) in E_F if aa == a) <= 1)
 m.inc = pyo.Constraint(Incidents, rule=lambda m, i: sum(m.x[a, i] for (a, ii) in E_F if ii == i) <= 1)
+
+# Utilité : priorité gravité + bonus compétence adaptée - pénalité temps de trajet
 m.obj = pyo.Objective(
-    expr=sum((12 * sev[i] + (28 if skill[a] == req[i] else -10) - 2.2 * dist[home[a], i]) * m.x[a, i]
+    expr=sum((12 * grav[i] + (28 if comp[a] == req[i] else -10) - 2.2 * dist[base[a], i]) * m.x[a, i]
              for (a, i) in E_F), sense=pyo.maximize)
 pyo.SolverFactory("gurobi_direct").solve(m)</pre>
   </div>
   `,
-  'DS #5 · Incident Field Staff Dispatch (Rigorous Monograph)'
+  '04 · DS #5 — Dispatch d’Agents & TU (Monographie Complète FR)'
 );
