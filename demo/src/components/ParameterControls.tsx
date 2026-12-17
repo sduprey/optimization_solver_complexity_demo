@@ -114,7 +114,7 @@ export const ParameterControls: React.FC<ParameterControlsProps> = ({
           {openGroups.launch && (
             <div className="mt-3 space-y-2.5">
               <p className="text-[10px] leading-snug text-slate-400">
-                Raise F_B above €3,400 to watch MIP drop Product B too!
+                Raise F_B above ≈ €1,960 (other parameters at baseline) to watch MIP drop Product B too!
               </p>
               {PRODUCTS.map((j) => (
                 <SliderRow

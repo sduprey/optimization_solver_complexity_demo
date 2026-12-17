@@ -344,7 +344,7 @@ export const AbsenceForecastModule: React.FC<AbsenceForecastModuleProps> = ({
       <MathStrip
         title="DS #6 · ML Absence Forecasting + Stochastic Reserve Sizing"
         orClass="ML Quantiles + Newsvendor OR"
-        latex={String.raw`\min_{R_t \in \mathbb{Z}_+}\; c_{\text{standby}}\, R_t + c_{\text{cancel}}\,\mathbb{E}\!\Big[\max(0, \tilde{A}_t - R_t)\Big] \quad\Longrightarrow\quad R_t^* = F_{\tilde{A}_t}^{-1}\!\left(\frac{c_{\text{cancel}}}{c_{\text{cancel}} + c_{\text{standby}}}\right)`}
+        latex={String.raw`\min_{R_t \in \mathbb{Z}_+}\; c_{\text{standby}}\, R_t + (c_{\text{standby}} + c_{\text{cancel}})\,\mathbb{E}\!\Big[\max(0, \tilde{A}_t - R_t)\Big] \quad\Longrightarrow\quad R_t^* = F_{\tilde{A}_t}^{-1}\!\left(\frac{c_{\text{cancel}}}{c_{\text{cancel}} + c_{\text{standby}}}\right)`}
         caption="Gradient-boosted ML + conformal prediction outputs the full absence distribution F_t(·); stochastic optimization chooses the exact cost-minimizing reserve quantile R_t* and feeds DS #1 rostering."
       />
     </div>

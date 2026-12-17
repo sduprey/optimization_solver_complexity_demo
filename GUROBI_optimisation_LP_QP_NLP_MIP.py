@@ -116,7 +116,7 @@ def enregistrer(etape, solveur, m, q):
 # \exists\, s \ge 0 :\quad s^2 \le h, \qquad h^2 \le s\, z .
 # $$
 # 
-# En effet $s \le \sqrt h$ donne $z \ge h^2 / s \ge h^{3/2}$, et réciproquement $s = \sqrt h$ convient. À l'optimum, $z = h^{3/2}$ exactement : ce n'est **pas** une approximation. Gurobi reconnaît $h^2 \le s z$ (avec $s, z \ge 0$) comme un cône de second ordre « tourné ».
+# En effet, si $s > 0$, $s \le \sqrt h$ donne $z \ge h^2 / s \ge h^2/\sqrt h = h^{3/2}$ ; si $s = 0$, $h^2 \le 0$ impose $h = 0$ et $z \ge 0 = h^{3/2}$. Réciproquement, $s = \sqrt h$ convient. Comme $z$ est un coût (coefficient $-\kappa_m/\sqrt{\bar H_m} < 0$ dans un max), l'optimiseur le pousse vers le bas : à l'optimum, $z = h^{3/2}$ exactement. Ce n'est **pas** une approximation. Gurobi reconnaît $h^2 \le s z$ (avec $s, z \ge 0$) comme un cône de second ordre « tourné ».
 
 # %%
 
@@ -145,7 +145,11 @@ def cout_machine_conique(m):
 # z_m \ge g_m(\hat h) + g_m'(\hat h)\,(h_m - \hat h).
 # $$
 # 
-# On résout le MILP obtenu avec Gurobi, on ajoute des tangentes au point trouvé, et on recommence jusqu'à ce que l'approximation coïncide avec les vraies fonctions. C'est le principe des solveurs MINLP de type *outer approximation*, comme Bonmin-OA.
+# On résout le MILP obtenu avec Gurobi, on ajoute des tangentes au point trouvé, et on recommence jusqu'à ce que l'approximation coïncide avec les vraies fonctions **au point trouvé**. C'est le principe des solveurs MINLP de type *outer approximation*, comme Bonmin-OA.
+# 
+# **Pourquoi ça donne une borne valide.** $R_j$ est concave : chaque tangente est **au-dessus** de sa courbe, donc $r_j \le$ tangentes autorise au moins $r_j = R_j(q_j)$. $g_m$ est convexe : chaque tangente est **en dessous**, donc $z_m \ge$ tangentes autorise au moins $z_m = g_m(h_m)$. Le problème approché est une **relaxation** du vrai problème : son optimum est un majorant du vrai profit optimal.
+# 
+# **Pourquoi on peut s'arrêter, et pourquoi ça s'arrête.** L'`ecart` calculé dans le code vaut (profit promis par la relaxation) $-$ (vrai profit au point trouvé) $\ge 0$. S'il est nul, le point trouvé est réalisable pour le vrai problème et atteint le majorant : il est **optimal**. Sinon, la nouvelle tangente est exacte au point $(\hat q, \hat h)$ et l'élimine. Quand $q_j = L_j n_j$ (étape 4a), $h$ ne prend qu'un nombre fini de valeurs : l'algorithme termine en un nombre fini d'itérations. En variables continues, la convergence n'est qu'asymptotique (Kelley, 1960), d'où la tolérance `tol`.
 
 # %%
 
@@ -163,9 +167,8 @@ def ajouter_tangentes(m, q_hat, h_hat):
 
 def approximation_externe(m, tol=1e-6, max_iter=100):
     # m doit contenir : q, h, r (revenu net approché), z (coût machine approché), coupes, obj
-    for k in M:                                   # quelques tangentes initiales
-        for frac in (0.25, 0.5, 0.75, 1.0):
-            ajouter_tangentes(m, {j: frac * D[j] for j in P}, {kk: frac * H[kk] for kk in M})
+    for frac in (0.25, 0.5, 0.75, 1.0):           # quelques tangentes initiales
+        ajouter_tangentes(m, {j: frac * D[j] for j in P}, {k: frac * H[k] for k in M})
     for it in range(1, max_iter + 1):
         resoudre(m)
         q_hat = {j: pyo.value(m.q[j]) for j in P}
@@ -211,7 +214,7 @@ enregistrer("1. LP", "Gurobi (local)", m_lp, q_lp)
 
 # ## 3. Étape 2 : programmation quadratique (QP)
 # 
-# On intègre l'élasticité-prix : le revenu $(a_j - b_j q_j)\, q_j$ est **quadratique concave**. Maximiser une fonction concave revient à minimiser une fonction convexe ($Q = 2\,\mathrm{diag}(b) \succeq 0$), donc Gurobi le résout à l'optimum global.
+# On intègre l'élasticité-prix : le revenu $(a_j - b_j q_j)\, q_j$ est **quadratique concave**. Maximiser $f$ revient à minimiser $-f = \sum_j b_j q_j^2 - \dots$, dont la hessienne $Q = 2\,\mathrm{diag}(b)$ est définie positive ($b_j > 0$) : c'est un **QP convexe** (objectif convexe, contraintes linéaires). Tout minimum local y est global, et la stricte convexité le rend unique, donc Gurobi le résout à l'optimum global.
 # 
 # $$
 # \max_{q}\ \sum_j (a_j - b_j q_j - c_j)\, q_j - \sum_m \kappa_m h_m
@@ -229,7 +232,11 @@ q_qp = {j: pyo.value(m_qp.q[j]) for j in P}
 enregistrer("2. QP", "Gurobi (local)", m_qp, q_qp)
 
 
-# On produit moins et on ne casse plus les prix : le profit réel redevient positif. Mais le modèle sous-estime encore le coût machine, qui grimpe vite au-delà du régime nominal.
+# On produit moins et on ne casse plus les prix : le profit réel redevient positif.
+# 
+# Ici aucune contrainte n'est active ($h_{M_1} \approx 357$ h, $h_{M_2} \approx 300$ h $< 400$ h, $q_j < D_j$) : l'optimum est simplement le sommet de chaque parabole, où la dérivée s'annule, $q_j^* = \dfrac{a_j - c_j - \sum_m \kappa_m t_{jm}}{2 b_j}$, soit $67/0{,}4 = 167{,}5$ pour A, $46{,}6/0{,}3 \approx 155{,}3$ pour B et $26/0{,}6 \approx 43{,}3$ pour C.
+# 
+# Mais le modèle sous-estime encore le coût machine : le vrai coût vaut $\kappa_m h_m \sqrt{h_m/\bar H_m}$, soit environ $1{,}7$ fois le coût linéaire à 357 h.
 
 # ## 4. Étape 3 : programmation non linéaire (NLP)
 # 
@@ -240,7 +247,7 @@ enregistrer("2. QP", "Gurobi (local)", m_qp, q_qp)
 # \quad \text{s.c. mêmes contraintes.}
 # $$
 # 
-# Le problème n'est plus quadratique, mais grâce à la **forme conique** du coût machine c'est un **SOCP** : Gurobi le résout par sa méthode barrière (points intérieurs), et comme il est convexe, l'optimum trouvé est global.
+# Il est **convexe** : $g_m''(h) = \tfrac34 \kappa_m h^{-1/2}/\sqrt{\bar H_m} > 0$, donc l'objectif (revenu concave moins coût convexe) est concave sur un polyèdre. Le problème n'est plus quadratique, mais grâce à la **forme conique** du coût machine c'est un **SOCP** : Gurobi le résout par sa méthode barrière (points intérieurs), et comme il est convexe, l'optimum trouvé est global.
 
 # %%
 
@@ -271,9 +278,11 @@ enregistrer("3. NLP (SOCP)", "Gurobi barrière (local)", m_nlp, q_nlp)
 # \end{aligned}
 # $$
 # 
+# **Ce que fait la contrainte $n_j \le N_j^{\max} y_j$**, avec $N_j^{\max} = \lfloor D_j/L_j \rfloor$ : si $y_j = 0$, elle force $n_j = 0$, donc $q_j = 0$ ; si $y_j = 1$, elle redonne $n_j \le N_j^{\max}$, borne déjà imposée par $q_j \le D_j$. Elle traduit donc exactement « produire $\Rightarrow$ payer $F_j$ » sans rien interdire d'autre. ($y_j = 1$ avec $n_j = 0$ reste possible, mais jamais optimal puisque $F_j > 0$.) C'est un *big-M* **serré** : $N_j^{\max}$ est le plus petit $M$ valide. Dans la relaxation continue, $y_j \ge n_j / N_j^{\max}$ fait payer au moins $F_j\, n_j / N_j^{\max}$ ; avec un $M$ plus grand on paierait moins, la borne serait plus lâche et le branch-and-bound plus long.
+# 
 # Ce modèle est un **MINLP**, qu'on résout de deux façons :
 # 
-# - **4a. MILP local** : on linéarise. Le revenu est remplacé par ses **cordes entre deux lots consécutifs**, ce qui est exact puisque $q_j$ ne prend que des multiples de $L_j$. Le coût machine est approché par des tangentes ajoutées itérativement. Gurobi résout chaque MILP par branch-and-cut.
+# - **4a. MILP local** : on linéarise. Le revenu est remplacé par ses **cordes entre deux lots consécutifs** : $r_j \le$ chaque corde. $R_j$ étant concave, la droite d'une corde est sous la courbe entre ses deux lots et au-dessus ailleurs, donc le minimum des cordes est l'interpolation affine par morceaux de $R_j$, **égale à $R_j$ en chaque multiple de $L_j$**. Comme $q_j = L_j n_j$, c'est exact, sans approximation. Le coût machine est approché par des tangentes ajoutées itérativement. Gurobi résout chaque MILP par branch-and-cut.
 # - **4b. MINLP exact** : on garde le revenu quadratique et le coût machine sous **forme conique**. Le modèle devient un **MISOCP** (MIP avec cônes), que Gurobi résout par branch-and-bound à l'optimum global, en une seule résolution.
 
 # %%
@@ -319,6 +328,8 @@ enregistrer("4b. MINLP exact (MISOCP)", "Gurobi branch-and-bound (local)", m_min
 
 
 # Le MIP **abandonne le produit C** : sa marge ne couvre pas ses 2 500 € de lancement. Il concentre la capacité sur A et B, en lots complets. C'est le seul modèle dont le profit promis correspond (aux arrondis près) au profit réel, parce que c'est le seul qui décrit vraiment la réalité.
+# 
+# **Comment lire l'écart promis / réel.** Pour tout plan $q$ réalisable, le profit réel est la valeur de l'objectif du MINLP au point $(Q, n, y = \mathbb{1}[Q > 0])$ : le meilleur profit réel possible est donc l'optimum du MINLP, 4 006 €. Le NLP est une **relaxation** du MINLP (on oublie l'intégrité et les coûts fixes $F_j \ge 0$) : sa promesse de 7 554 € est un vrai **majorant**, et l'écart de 3 548 € mesure ce que coûtent les décisions discrètes. Le LP et le QP ne sont pas des relaxations (le coût machine linéaire surestime le vrai coût sous $\bar H_m$ et le sous-estime au-dessus) : leur promesse ne borne rien, c'est une pure erreur de modèle.
 
 # ## 6. Synthèse
 
@@ -362,7 +373,7 @@ print(f"MIP (étape 4a)          : {profit_reel(q_milp)[0]:,.0f} €  avec q = {
 # ## 7. À retenir
 # 
 # 1. **Un modèle plus riche donne une meilleure décision**, pas forcément un meilleur objectif *affiché*. Le LP affiche le plus gros profit et donne le pire résultat réel.
-# 2. **Les décisions discrètes** (lancer ou non un produit, produire par lots) ne se voient qu'avec des variables entières. C'est ce qui fait le plus gros saut de profit ici.
+# 2. **Les décisions discrètes** (lancer ou non un produit, produire par lots) ne se voient qu'avec des variables entières. Ici, elles multiplient le profit réel par près de 3 (de 1 387 € à 4 006 €).
 # 3. **Reformuler plutôt qu'approcher** : une fonction convexe comme $h^{3/2}$ s'écrit exactement avec des cônes de second ordre. Le NLP devient un SOCP et le MINLP un MISOCP, que Gurobi résout à l'optimum global, sans tangentes ni solveur non linéaire.
 # 4. **Gurobi en local** : `pip install gurobipy` suffit pour des modèles de cette taille (licence restreinte gratuite). Au-delà, il faut une licence académique (gratuite) ou commerciale. Changer de solveur ne change pas le modèle Pyomo : comparer avec `optimisation_LP_QP_NLP_MIP.ipynb` (HiGHS, Ipopt, Couenne).
 # 

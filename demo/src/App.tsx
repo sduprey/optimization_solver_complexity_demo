@@ -329,7 +329,7 @@ export function App() {
                     </li>
                     <li>
                       <strong className="text-slate-200">2. Discrete variables unlock step-changes:</strong>{' '}
-                      Only MIP can drop Product C and eliminate partial-lot waste.
+                      Only MIP sees launch costs and lot sizes: it drops Product C to save F_C and plans whole lots only.
                     </li>
                     <li>
                       <strong className="text-slate-200">3. Reformulate, don&apos;t approximate:</strong>{' '}

@@ -162,13 +162,15 @@ export function solveAbsenceForecast(params: ForecastParams): AbsenceForecastRes
     const optCont = mu + normInv(criticalFractile) * sigma;
     const candLo = Math.max(0, Math.floor(optCont));
     const candHi = candLo + 1;
-    const costAt = (R: number) => cS * R + cU * expectedShortfall(R, mu, sigma);
+    // Gross form of the net Newsvendor cost: c_s R + (c_s + c_u) E[(A-R)+] = C_net(R) + c_s*mu.
+    // The penalty must be c_s + c_u (not c_u) for the optimum to sit at the fractile c_u/(c_u+c_s).
+    const costAt = (R: number) => cS * R + (cS + cU) * expectedShortfall(R, mu, sigma);
     const optimalReserve = costAt(candLo) <= costAt(candHi) ? candLo : candHi;
 
     const naiveCancels = expectedShortfall(naiveReserve, mu, sigma);
     const optCancels = expectedShortfall(optimalReserve, mu, sigma);
-    const naiveCost = cS * naiveReserve + cU * naiveCancels;
-    const optCost = cS * optimalReserve + cU * optCancels;
+    const naiveCost = costAt(naiveReserve);
+    const optCost = costAt(optimalReserve);
 
     totalNaiveCost += naiveCost;
     totalOptimalCost += optCost;

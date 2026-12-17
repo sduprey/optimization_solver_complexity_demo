@@ -369,19 +369,19 @@ function svgBranchAndBound() {
     <!-- Root Node -->
     <rect x="218" y="8" width="244" height="48" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6" />
     <text x="340" y="24" text-anchor="middle" fill="#0369a1" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">ROOT SOCP RELAXATION (y, n continuous)</text>
-    <text x="340" y="38" text-anchor="middle" fill="#0f172a" font-size="9" font-family="JetBrains Mono, monospace">UB = €6,104  |  y = (0.45, 0.24, 0.06)</text>
-    <text x="340" y="50" text-anchor="middle" fill="#64748b" font-size="8" font-family="Inter, sans-serif">Fractional y_C = 0.06 → Branch on y_C ∈ {0, 1}</text>
+    <text x="340" y="38" text-anchor="middle" fill="#0f172a" font-size="9" font-family="JetBrains Mono, monospace">UB = €6,289  |  y = (0.41, 0.23, 0.00)</text>
+    <text x="340" y="50" text-anchor="middle" fill="#64748b" font-size="8" font-family="Inter, sans-serif">y_A, y_B fractional · illustrative branch on y_C</text>
 
     <!-- Left Child: y_C = 0 -->
     <rect x="68" y="108" width="224" height="50" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6" />
     <text x="180" y="124" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">NODE 1: Drop Product C (y_C = 0)</text>
-    <text x="180" y="138" text-anchor="middle" fill="#0f172a" font-size="9" font-family="JetBrains Mono, monospace">SOCP Relax UB = €4,058  (saves F_C = €2,500)</text>
+    <text x="180" y="138" text-anchor="middle" fill="#0f172a" font-size="9" font-family="JetBrains Mono, monospace">SOCP Relax UB = €6,289  (= root bound)</text>
     <text x="180" y="151" text-anchor="middle" fill="#475569" font-size="8" font-family="Inter, sans-serif">Branch on integer batch counts n_A, n_B &amp; y_B</text>
 
     <!-- Right Child: y_C = 1 (PRUNED!) -->
     <rect x="388" y="108" width="240" height="54" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="4 2" />
     <text x="508" y="124" text-anchor="middle" fill="#be123c" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">NODE 2: Launch Product C (y_C = 1)</text>
-    <text x="508" y="138" text-anchor="middle" fill="#0f172a" font-size="9" font-family="JetBrains Mono, monospace">SOCP Relax UB = €1,892  &lt;  Incumbent €4,006</text>
+    <text x="508" y="138" text-anchor="middle" fill="#0f172a" font-size="9" font-family="JetBrains Mono, monospace">SOCP Relax UB = €3,855  &lt;  Incumbent €4,006</text>
     <rect x="442" y="144" width="132" height="14" rx="3" fill="#e11d48" />
     <text x="508" y="154" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">PRUNED BY BOUND (FATHOMED)</text>
 
@@ -392,8 +392,8 @@ function svgBranchAndBound() {
 
     <!-- Pruned Sibling -->
     <rect x="208" y="192" width="154" height="38" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="3 2" />
-    <text x="285" y="207" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700" font-family="Inter, sans-serif">PRUNED (UB €3,349 &lt; €4,006)</text>
-    <text x="285" y="221" text-anchor="middle" fill="#64748b" font-size="8" font-family="JetBrains Mono, monospace">Single-line A: q=(160, 0, 0)</text>
+    <text x="285" y="207" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700" font-family="Inter, sans-serif">FATHOMED (€3,549 &lt; €4,006)</text>
+    <text x="285" y="221" text-anchor="middle" fill="#64748b" font-size="8" font-family="JetBrains Mono, monospace">y_B = 0 subtree: q=(160, 0, 0)</text>
   </svg>`;
 }
 
@@ -772,7 +772,7 @@ const html = `<!doctype html>
 
   <p>
     <strong>Complexity &amp; Modern Solvers:</strong> Although worst-case Simplex can visit exponentially many vertices on pathological polytopes (Klee–Minty cube),
-    its average-case complexity is ${I('O(m)')} pivots and it excels at warm-starting inside Branch-and-Bound. For massive sparse LPs, Gurobi also runs
+    in practice it typically needs ${I('O(m)')} pivots and it excels at warm-starting inside Branch-and-Bound. For massive sparse LPs, Gurobi also runs
     <strong>Dual Simplex</strong> and polynomial-time <strong>Interior-Point (Barrier)</strong> methods in parallel. In our 3-variable browser demo,
     exact enumeration of all ${I('\\binom{8}{3} = 56')} plane-triple intersections solves the LP in under 0.1 ms.
   </p>
@@ -780,8 +780,8 @@ const html = `<!doctype html>
   <div class="callout callout-rose">
     <div class="callout-title">Factory Outcome — The €28,230 Illusion Gap</div>
     Simplex marches directly to the extreme vertex ${I('q_{\\text{LP}} = (300,\\, 125,\\, 0)')}, hitting both ${I('q_A = D_A = 300')} and ${I('h_{M_1} = 400\\text{ h}')}.
-    It promises <strong>€25,925</strong>, but flooding 300 units of A collapses A&rsquo;s real selling price from €120 down to €60 (eroding €20,344 in revenue),
-    while running M1 at 400 h triggers €4,385 of unmodeled ${I('h^{3/2}')} wear surcharge plus €3,500 in launch costs.
+    It promises <strong>€25,925</strong>, but flooding 300 units of A collapses A&rsquo;s real selling price from €120 down to €60 (price erosion on A and B: €20,344),
+    while running M1 at 400 h and M2 at 300 h adds €4,386 of unmodeled ${I('h^{3/2}')} wear surcharge, plus €3,500 in launch costs.
     <strong>Real Profit: −€2,305 (net loss!).</strong>
   </div>
 
@@ -804,7 +804,7 @@ const html = `<!doctype html>
   <h3>Karush–Kuhn–Tucker (KKT) Conditions &amp; Closed-Form Dual Decomposition</h3>
   <p>
     Attach dual multipliers ${I('\\lambda_1, \\lambda_2 \\ge 0')} to the two machine capacity constraints ${I('h_m(q) \\le H_m')}.
-    Because Slater&rsquo;s condition holds (${I('q = 0')} is strictly feasible), KKT conditions are both <strong>necessary and sufficient</strong> for global optimality:
+    Because all constraints are linear, KKT conditions are necessary without any further constraint qualification, and because the objective is concave they are also sufficient: they are <strong>necessary and sufficient</strong> for global optimality:
   </p>
 
   ${D('\\begin{aligned} \\text{Stationarity: } & q_j^*(\\lambda_1, \\lambda_2) = \\operatorname{clip}_{[0, D_j]}\\!\\left(\\frac{a_j - c_j - (\\kappa_1 + \\lambda_1)t_{j1} - (\\kappa_2 + \\lambda_2)t_{j2}}{2 b_j}\\right) \\\\ \\text{Complementarity: } & \\lambda_m \\ge 0, \\quad h_m(q^*) \\le H_m, \\quad \\lambda_m\\big(h_m(q^*) - H_m\\big) = 0 \\quad (m \\in M). \\end{aligned}')}
@@ -838,7 +838,7 @@ const html = `<!doctype html>
 
   <p>
     Since ${I('g_m\'\'(h_m) = \\frac{3}{4} \\alpha_m h_m^{-1/2} > 0')} for ${I('h_m > 0')}, ${I('g_m')} is convex, so maximizing the negative of a convex function preserves overall concavity.
-    However, ${I('h^{3/2}')} is neither linear nor quadratic — generic nonlinear solvers (e.g., Ipopt) rely on sequential quadratic approximations.
+    However, ${I('h^{3/2}')} is neither linear nor quadratic — generic nonlinear solvers (e.g., Ipopt) rely on Newton steps on local quadratic models.
     Remarkably, we can <strong>reformulate ${I('h^{3/2}')} with zero approximation error</strong> into two <em>Second-Order Cones</em>!
   </p>
 
@@ -861,14 +861,14 @@ const html = `<!doctype html>
         Gurobi solves SOCPs in polynomial time by adding a smooth <em>logarithmic self-concordant barrier</em>
         ${I('-\\mu \\ln(t^2 - \\|x\\|_2^2)')} for every Lorentz cone. Starting strictly inside the cone interior,
         it applies damped Newton steps to follow the <em>central path</em> as barrier parameter ${I('\\mu \\to 0^+')},
-        converging to global optimality in typically 15–35 iterations regardless of problem dimension.
+        converging to global optimality in typically 15–35 iterations in practice, almost independently of problem size (theory: ${I('O(\\sqrt{\\nu}\\log(1/\\varepsilon))')}).
       </p>
     </div>
     <div>
       <p>
         <strong>2. Exact Fenchel Conjugate Dual (Browser Engine):</strong><br/>
         Dualizing ${I('h_m = \\sum_j t_{jm} q_j')} with marginal hour prices ${I('u_m \\ge 0')} decouples products and machines!
-        The Fenchel conjugate of ${I('g_m')} has an exact closed form:
+        The maximizer in the Fenchel conjugate ${I('\\max_{0 \\le h \\le H_m} u_m h - g_m(h)')} has an exact closed form:
         ${I('h_m^*(u_m) = \\min\\!\\big(H_m,\\, (2 u_m / 3\\alpha_m)^2\\big)')}.
         Since ${I('\\partial \\Phi / \\partial u_m = h_m^*(u_m) - \\sum_j t_{jm} q_j^*(u)')} is strictly monotone in ${I('u_m')},
         alternating 1D bisection solves the exact SOCP in &lt; 0.1 ms.
@@ -927,7 +927,7 @@ const html = `<!doctype html>
       2. <span class="kw">WHILE</span> open nodes exist &amp; ${I('(UB - LB)/|LB| > \\text{tol}')}:<br/>
       &nbsp;&nbsp;&nbsp;a. Select node; solve its SOCP relaxation → ${I('v_{\\text{node}}, x^*')}.<br/>
       &nbsp;&nbsp;&nbsp;b. <span class="kw">PRUNE</span> if infeasible or ${I('v_{\\text{node}} \\le LB')} (bound).<br/>
-      &nbsp;&nbsp;&nbsp;c. <span class="kw">IF</span> ${I('y^*, n^*')} integer: update ${I('LB \\leftarrow v_{\\text{node}}')}!<br/>
+      &nbsp;&nbsp;&nbsp;c. <span class="kw">IF</span> ${I('y^*, n^*')} integer: update ${I('LB \\leftarrow \\max(LB, v_{\\text{node}})')} and fathom the node.<br/>
       &nbsp;&nbsp;&nbsp;d. <span class="kw">ELSE</span> pick fractional variable ${I('x_k^*')} and create two child subproblems: ${I('x_k \\le \\lfloor x_k^* \\rfloor')} and ${I('x_k \\ge \\lceil x_k^* \\rceil')}.
     </div>
   </div>
@@ -935,7 +935,7 @@ const html = `<!doctype html>
   <div class="figure">
     ${svgBranchAndBound()}
     <div class="fig-caption">
-      <strong>Figure 4 — Branch-and-Bound Tree for the Factory MISOCP:</strong> At the root relaxation, ${I('y_C')} is fractional (${I('0.06')}). Branching on ${I('y_C = 0')} discovers the integer incumbent ${I('q=(140, 100, 0)')} worth €4,006.17. Meanwhile, the entire ${I('y_C = 1')} subtree has a maximum possible relaxed bound of only €1,892 — immediately <strong>pruned by bound</strong> without exploring thousands of lot combinations!
+      <strong>Figure 4 — Branch-and-Bound Tree for the Factory MISOCP:</strong> The root relaxation (bound €6,289) has ${I('y_A \\approx 0.41')}, ${I('y_B \\approx 0.23')} fractional and ${I('y_C = 0')}; for illustration we branch first on the launch decision ${I('y_C')}. Further branching on ${I('y')} and ${I('n')} inside ${I('y_C = 0')} discovers the incumbent ${I('q=(140, 100, 0)')} worth €4,006.17. The entire ${I('y_C = 1')} subtree has a relaxed bound of only €3,855 &lt; €4,006 — <strong>pruned by bound</strong> without exploring its lot combinations. (Bounds are those of the continuous MISOCP relaxation; the tree Gurobi actually explores differs.)
     </div>
   </div>
 
@@ -1020,13 +1020,13 @@ const html = `<!doctype html>
   <div class="two-col">
     <div class="callout callout-amber" style="margin:0;">
       <div class="callout-title">1. Heavy Tooling / Setup Thresholds</div>
-      Raising Product B&rsquo;s launch cost ${I('F_B')} from €1,500 to €3,800 causes LP, QP, and NLP to <em>all</em> lose money in reality (<span class="nowrap">−€4,805</span> to <span class="nowrap">−€2,113</span>).
-      Only MIP detects that B&rsquo;s margin no longer covers its setup cost, shutting down both B and C to consolidate on A (${I('q=(160,0,0)')}, Real Profit = <strong class="nowrap">+€3,349</strong>).
+      Raising launch costs to ${I('F = (2{,}200,\\ 3{,}800,\\ 3{,}500)')} (demo preset &ldquo;Heavy Tooling&rdquo;) causes LP, QP, and NLP to <em>all</em> lose money in reality (<span class="nowrap">−€4,805</span> to <span class="nowrap">−€2,113</span>).
+      Only MIP detects that the margins of B and C no longer cover their setup costs, shutting down both B and C to consolidate on A (${I('q=(160,0,0)')}, Real Profit = <strong class="nowrap">+€3,349</strong>).
     </div>
     <div class="callout callout-sky" style="margin:0;">
       <div class="callout-title">2. Binary Capacity Expansion (Night Shift)</div>
       Adding one extra binary variable ${I('w \\in \\{0,1\\}')} with ${I('h_m \\le H_m + \\Delta H\\, w')} and objective penalty ${I('-F_{\\text{night}} w')} lets MIP price discrete capacity investments.
-      When daytime capacity is tight (${I('H=100\\text{ h}')}), continuous models stay trapped at 100 h while MIP activates the Night Shift (${I('w^*=1')}) to jump to <strong>+€3,556</strong>.
+      When daytime capacity is tight (${I('H=100\\text{ h}')}, with ${I('\\Delta H = 160\\text{ h}')} and ${I('F_{\\text{night}}')} = €450), continuous models stay trapped at 100 h while MIP activates the Night Shift (${I('w^*=1')}) to jump to <strong>+€3,556</strong>.
     </div>
   </div>
 

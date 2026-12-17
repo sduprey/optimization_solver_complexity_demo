@@ -5,7 +5,7 @@ import { FormulaCard, NotationAccordion, NotationItem, SliderControl, SubTabBar,
 const NOTATIONS_04: NotationItem[] = [
   { symbol: 'G = (V, E, w),\\; t_{u,v}', domain: '\\text{Graphe, min}', meaning: 'Stations V (|V|=6), arêtes de poids w_uv > 0, matrice des plus courts temps t_{u,v}.' },
   { symbol: 'A,\\; I,\\; T_{\\max},\\; E_F', domain: '\\text{Dispatch}', meaning: 'Agents a ∈ A, incidents i ∈ I, SLA T_max, arcs admissibles {(a,i) : t_{a,i} ≤ T_max}.' },
-  { symbol: 'x_{a,i} \\in \\{0,1\\},\\; U_{a,i}', domain: '\\text{Affectation}', meaning: 'Variable binaire d’affectation et utilité U_{a,i} = 12 w_i + β·1[comp] − γ t_{a,i}.' },
+  { symbol: 'x_{a,i} \\in \\{0,1\\},\\; U_{a,i}', domain: '\\text{Affectation}', meaning: 'Variable binaire d’affectation et utilité U_{a,i} = 12 w_i + 28·1[comp = req] − 10·1[comp ≠ req] − 2,2 t_{a,i}.' },
   { symbol: 'u_a,\\; v_i,\\; \\bar{c}_{ai},\\; \\Delta', domain: '\\text{Hongrois}', meaning: 'Potentiels duaux, coût réduit c̄_{ai} = c_{ai} − u_a − v_i ≥ 0 et pas dual Δ > 0.' },
   { symbol: 'N(i),\\; r_i,\\; P_{\\mathrm{units}},\\; z_j, y_i', domain: '\\text{MCLP}', meaning: 'Voisinage SLA, risque r_i, budget entier, positionnement z_j et couverture y_i.' },
 ];
@@ -250,8 +250,8 @@ export const Lab04DispatchTU: React.FC = () => {
               title="Théorème de Ghouila–Houri & Hoffman–Kruskal (Affectation Bipartie TU)"
               badge="Théorème 1"
               accent="emerald"
-              tex={String.raw`\forall \text{ sous-matrice } B \text{ de } M_{\text{biparti}} : \det(B) \in \{-1, 0, +1\} \implies B^{-1} = \frac{\operatorname{adj}(B)}{\det(B)} \in \mathbb{Z}^{m\times m}`}
-              liveTex={String.raw`x_B = B^{-1} b \in \mathbb{Z}^m \quad\Longrightarrow\quad \text{Le LP continu pur donne } x^* \in \{0, 1\} \text{ SANS Branch-and-Bound !}`}
+              tex={String.raw`\forall \text{ sous-matrice } B \text{ de } M_{\text{biparti}} : \det(B) \in \{-1, 0, +1\} \implies (B \text{ inversible}) \;\; B^{-1} = \frac{\operatorname{adj}(B)}{\det(B)} \in \mathbb{Z}^{m\times m}`}
+              liveTex={String.raw`b \in \mathbb{Z}^m \implies x_B = B^{-1} b \in \mathbb{Z}^m \quad\Longrightarrow\quad \text{Le LP continu pur donne } x^* \in \{0, 1\} \text{ SANS Branch-and-Bound !}`}
               proofSteps={[
                 String.raw`\text{Récurrence sur } k : \text{ pour } k=1, \; M_{ij} \in \{0,1\} \implies \det(B) \in \{0,1\}.`,
                 String.raw`\text{Si une colonne de } B \text{ a zéro } 1 \implies \det=0. \text{ Si un seul } 1 \implies \text{Laplace } \det(B)=\pm\det(B')\in\{-1,0,1\}.`,
@@ -263,7 +263,7 @@ export const Lab04DispatchTU: React.FC = () => {
               title="Contre-Exemple MCLP : Cycle Impair det(A) = 2 ⇒ Saut d'Intégralité 6 > 5"
               badge="MCLP NP-Difficile"
               accent="rose"
-              tex={String.raw`A = \begin{pmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \\ 0 & 1 & 1 \end{pmatrix}, \quad \det(A) = 1(1)-0+1(1) = 2 \notin \{-1,0,1\} \implies A^{-1}\mathbf{1} = \begin{pmatrix} 0.5 \\ 0.5 \\ 0.5 \end{pmatrix}`}
+              tex={String.raw`A = \begin{pmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \\ 0 & 1 & 1 \end{pmatrix}, \quad \det(A) = 1(1)-0+1(1) = 2 \notin \{-1,0,1\}, \qquad A^{-1}\mathbf{1} = \begin{pmatrix} 0.5 \\ 0.5 \\ 0.5 \end{pmatrix}`}
               liveTex={String.raw`\text{Budget ENTIER } P_{\mathrm{units}} = 3 \text{ sur 2 triangles : } z_{\mathrm{LP}} = (0.5,\dots,0.5) \implies 6 \text{ stations} \;>\; z_{\mathrm{MIP}}^* = 5 \text{ stations !}`}
             />
           </div>

@@ -32,7 +32,7 @@ export const pdf04 = wrapDoc(
       <tr><td class="nowrap">${I('A, \\; I')}</td><td>Ensembles finis</td><td>Ensemble des agents disponibles (${I('a \\in A')}) et ensemble des incidents actifs (${I('i \\in I')}).</td></tr>
       <tr><td class="nowrap">${I('E_F = \\{(a,i) : t_{a,i} \\le T_{\\max}\\}')}</td><td>Arcs admissibles</td><td>Couples (agent, incident) respectant le délai d’intervention SLA ${I('T_{\\max}')} (ex. : 12 minutes).</td></tr>
       <tr><td class="nowrap">${I('x_{a,i} \\in \\{0, 1\\}')}</td><td>Variable binaire</td><td>Vaut ${I('1')} si l’agent ${I('a')} est dépêché sur l’incident ${I('i')}, et ${I('0')} sinon.</td></tr>
-      <tr><td class="nowrap">${I('U_{a,i} \\in \\mathbb{R}')}</td><td>Score d’utilité</td><td>${I('U_{a,i} = 12 w_i + \\beta\\,\\mathbb{1}[\\text{comp}_a = \\text{req}_i] - \\gamma\\, t_{a,i}')}, où ${I('w_i \\in \\{1,\\dots,10\\}')} est la gravité de l’incident ${I('i')}, ${I('\\text{comp}_a / \\text{req}_i')} la compétence de l’agent / requise, ${I('\\beta > 0')} le bonus d’adéquation et ${I('\\gamma > 0')} la pénalité par minute de trajet.</td></tr>
+      <tr><td class="nowrap">${I('U_{a,i} \\in \\mathbb{R}')}</td><td>Score d’utilité</td><td>${I('U_{a,i} = 12 w_i + \\beta\\,\\mathbb{1}[\\text{comp}_a = \\text{req}_i] - \\beta\'\\,\\mathbb{1}[\\text{comp}_a \\ne \\text{req}_i] - \\gamma\\, t_{a,i}')} (démo : ${I('\\beta = 28,\\ \\beta\' = 10,\\ \\gamma = 2.2')}), où ${I('w_i \\in \\{1,\\dots,10\\}')} est la gravité de l’incident ${I('i')}, ${I('\\text{comp}_a / \\text{req}_i')} la compétence de l’agent / requise, ${I('\\beta > 0')} le bonus d’adéquation et ${I('\\gamma > 0')} la pénalité par minute de trajet.</td></tr>
       <tr><td class="nowrap">${I('d_{ij}^{(k)}')}</td><td>Tableau DP (min)</td><td>Durée du plus court chemin de ${I('i')} à ${I('j')} dont tous les sommets strictement intermédiaires appartiennent à ${I('\\{1,\\dots,k\\}')} (Floyd–Warshall).</td></tr>
       <tr><td class="nowrap">${I('c_{ai},\\; u_a,\\; v_i,\\; \\bar{c}_{ai},\\; \\Delta')}</td><td>Hongrois (min)</td><td>Coût (temps de trajet) agent ${I('a')} → incident ${I('i')}, potentiels duaux des lignes/colonnes (${I('u_a, v_i \\in \\mathbb{R}')}), coût réduit ${I('\\bar{c}_{ai} = c_{ai} - u_a - v_i \\ge 0')}, et pas d’incrément dual ${I('\\Delta > 0')}.</td></tr>
       <tr><td class="nowrap">${I('N(i),\\; r_i,\\; P_{\\text{units}}')}</td><td>Paramètres MCLP</td><td>Voisinage SLA ${I('N(i) = \\{j \\in V : t_{j,i} \\le T_{\\max}\\}')}, poids de risque ${I('r_i > 0')} de la station ${I('i')}, et budget entier total d’agents de veille ${I('P_{\\text{units}} \\in \\mathbb{Z}_+')}.</td></tr>
@@ -189,7 +189,7 @@ export const pdf04 = wrapDoc(
   ${D(`\\max_{y, z \\in \\{0, 1\\}} \\; \\sum_{i \\in V} r_i\\, y_i \\qquad \\text{s.c.} \\quad y_i \\le \\sum_{j \\in N(i)} z_j \\;\\; (\\forall i \\in V), \\qquad \\sum_{j \\in V} z_j \\le P_{\\text{units}},`)}
   <p>
     où ${I('z_j = 1')} si un agent est pré-positionné à la station ${I('j')}, et ${I('y_i = 1')} si la station ${I('i')} est couverte sous délai SLA.
-    Ce problème ressemble à l’affectation, mais il est <strong>NP-difficile</strong> car sa matrice n’est <em>plus</em> Totalement Unimodulaire !
+    Ce problème ressemble à l’affectation, mais il est <strong>NP-difficile</strong> (il contient le problème de couverture maximale <em>Max-Coverage</em>) et, symptôme de cette difficulté, sa matrice n’est <em>plus</em> Totalement Unimodulaire. (Attention : « non TU » ne prouve pas à lui seul la NP-difficulté ; il dit seulement que la relaxation LP peut avoir des sommets fractionnaires, ce que l’exemple ci-dessous exhibe explicitement.)
   </p>
 
   <div class="box box-rose">
@@ -201,8 +201,8 @@ export const pdf04 = wrapDoc(
     </p>
     <p style="margin-bottom:0;">
       <strong>Conséquences directes avec seconds membres 100% ENTIERS :</strong>
-      (1) Si l’on cherche le nombre minimal d’agents pour tout couvrir (${I('\\min \\sum z_j \\text{ s.c. } Az \\ge \\mathbf{1}')}), l’unique sommet LP
-      est fractionnaire : ${I('z^* = A^{-1}\\mathbf{1} = (0.5,\\; 0.5,\\; 0.5)')} (valeur LP = <strong>1,5</strong>) contre <strong>2</strong> en entier !
+      (1) Si l’on cherche le nombre minimal d’agents pour tout couvrir (${I('\\min \\sum z_j \\text{ s.c. } Az \\ge \\mathbf{1}')}), l’unique <em>optimum</em> LP
+      est un sommet fractionnaire : ${I('z^* = A^{-1}\\mathbf{1} = (0.5,\\; 0.5,\\; 0.5)')} (valeur LP = <strong>1,5</strong>) contre <strong>2</strong> en entier !
       (2) Pour le MCLP sur deux tels triangles disjoints (6 stations, ${I('r_i = 1')}) avec un budget <em>entier</em> ${I('P_{\\text{units}} = 3')},
       la relaxation LP pose ${I('z_j = 0.5')} partout (${I('\\sum z_j = 3')}) et couvre les <strong>6 stations</strong> (${I('y = \\mathbf{1}')}),
       tandis que toute solution entière ${I('z \\in \\{0,1\\}^6')} avec ${I('\\sum z_j \\le 3')} place au plus 1 agent dans l’un des deux triangles
@@ -214,7 +214,7 @@ export const pdf04 = wrapDoc(
   <h2><span class="num-tag">6.</span> Comparaison Crise à 5 Incidents et Code Pyomo + Gurobi</h2>
   <table>
     <thead>
-      <tr><th>Station d’incident</th><th>Compétence &amp; Gravité</th><th>Dispatch Glouton FIFO (65% couv., 0% comp.)</th><th>Dispatch Optimal MIP (100% couv., 100% comp.)</th></tr>
+      <tr><th>Station d’incident</th><th>Compétence &amp; Gravité</th><th>Dispatch Glouton FIFO (65% couv. pondérée, 0% comp.)</th><th>Dispatch Optimal MIP (100% couv., 100% comp.)</th></tr>
     </thead>
     <tbody>
       <tr><td><strong>S6 · Stade Nord</strong></td><td>Sécurité (Grav. 10)</td><td style="color:#be123c;">Unité Delta (Tech, 3m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Bravo (Sécurité, 10m) — Exact ✓</td></tr>
@@ -224,6 +224,10 @@ export const pdf04 = wrapDoc(
       <tr><td><strong>S9 · Port Sud</strong></td><td>Sécurité (Grav. 8)</td><td style="color:#be123c;">Unité Alpha (Tech, 7m) — Inadaptée</td><td style="color:#047857;font-weight:700;">Unité Echo (Sécurité, 4m) — Exact ✓</td></tr>
     </tbody>
   </table>
+  <p>
+    <em>Couverture pondérée</em> ${I('= \\sum_{i \\text{ servi}} w_i\\,\\kappa_i \\,/\\, \\sum_i w_i')} avec ${I('\\kappa_i = 1')} si la compétence est adaptée et
+    ${I('\\kappa_i = 0.65')} sinon : FIFO sert bien les 5 incidents sous SLA, mais tous avec une compétence inadaptée, d’où ${I('65\\%')}.
+  </p>
 
   <div class="algo">
     <div class="algo-hdr">PYTHON · AFFECTATION D’AGENTS SUR INCIDENTS (PYOMO + GUROBI)</div>

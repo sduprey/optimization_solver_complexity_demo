@@ -112,7 +112,7 @@ export const pdf05 = wrapDoc(
     <p style="margin-bottom:0;">
       <strong>Preuve B (Cas continu par Leibniz) :</strong> Si ${I('\\tilde{A}_t')} admet une densité ${I('f_t')}, écrire
       ${I('C_{\\text{net}}(R) = c_o\\int_0^R (R-a)f_t(a)\\,da + c_u\\int_R^\\infty (a-R)f_t(a)\\,da')} et dériver par Leibniz (les termes de bord s’annulent car ${I('R-R=0')})
-      donne exactement ${I('C_{\\text{net}}\'(R) = c_o F_t(R) - c_u(1-F_t(R)) = (c_o+c_u)F_t(R) - c_u = 0 \\iff F_t(R^*) = q^*')}, avec ${I('C_{\\text{net}}\'\'(R) = (c_o+c_u)f_t(R) \\ge 0')} (convexité stricte).
+      donne exactement ${I('C_{\\text{net}}\'(R) = c_o F_t(R) - c_u(1-F_t(R)) = (c_o+c_u)F_t(R) - c_u = 0 \\iff F_t(R^*) = q^*')}, avec ${I('C_{\\text{net}}\'\'(R) = (c_o+c_u)f_t(R) \\ge 0')} (convexité, stricte là où ${I('f_t > 0')}).
     </p>
   </div>
 
@@ -142,7 +142,7 @@ export const pdf05 = wrapDoc(
     <strong>Application chiffrée immédiate :</strong> À <strong>P50</strong> (${I('z = 0')}), ${I('\\phi(0) = 1/\\sqrt{2\\pi} \\approx 0.3989')} : une réserve
     calibrée sur la moyenne subit <strong>${I('0.399\\,\\sigma')} courses annulées par jour</strong> ! À <strong>P84,3</strong> (${I('z = 1.008')}),
     ${I('\\phi(1.008) - 1.008(0.1566) = 0.240 - 0.158 = \\mathbf{0.082}')} — une <strong>réduction de 80 % des suppressions de courses</strong>,
-    générant <strong>8 552 € d’économies nettes sur 14 jours</strong> dans notre démo !
+    générant <strong>12 260 € d’économies nettes sur 14 jours</strong> dans notre démo !
   </p>
 
   <h2><span class="num-tag">5.</span> ML Orienté Décision : Preuves de la Pinball Loss &amp; de la Prédiction Conforme</h2>
@@ -159,9 +159,9 @@ export const pdf05 = wrapDoc(
         &= -q\\big(1 - F(\\hat{y})\\big) + (1-q)F(\\hat{y}) \\;=\\; F(\\hat{y}) - q.
       \\end{aligned}`)}
       (Par Leibniz, les termes de bord en ${I('y = \\hat{y}')} s’annulent encore car ${I('\\hat{y} - \\hat{y} = 0')} !)
-      Comme ${I('R\'\'(\\hat{y}) = f(\\hat{y}) \\ge 0')}, ${I('R')} est convexe et son unique minimum vérifie ${I('F(\\hat{y}^*) = q \\iff \\hat{y}^* = F^{-1}(q)')} !
-      <strong>Alignement parfait ML ↔ RO :</strong> En choisissant ${I('q = q^* = \\frac{c_u}{c_u + c_o}')}, on a
-      ${I('\\mathcal{L}_{q^*}(y, \\hat{y}) = \\frac{1}{c_u + c_o}\\Big[c_u(y - \\hat{y})_+ + c_o(\\hat{y} - y)_+\\Big] = \\frac{1}{c_u + c_o}\\, C_{\\text{net}}(\\hat{y})')} :
+      Comme ${I('R\'\'(\\hat{y}) = f(\\hat{y}) \\ge 0')}, ${I('R')} est convexe et son minimum (unique si ${I('f(\\hat{y}^*) > 0')}) vérifie ${I('F(\\hat{y}^*) = q \\iff \\hat{y}^* = F^{-1}(q)')} !
+      <strong>Alignement parfait ML ↔ RO :</strong> En choisissant ${I('q = q^* = \\frac{c_u}{c_u + c_o}')}, on a ponctuellement
+      ${I('\\mathcal{L}_{q^*}(y, \\hat{y}) = \\frac{1}{c_u + c_o}\\Big[c_u(y - \\hat{y})_+ + c_o(\\hat{y} - y)_+\\Big]')}, donc en espérance ${I('\\mathbb{E}[\\mathcal{L}_{q^*}(Y, \\hat{y})] = \\frac{1}{c_u + c_o}\\, C_{\\text{net}}(\\hat{y})')} :
       la fonction de perte de LightGBM devient <strong>exactement proportionnelle au vrai coût métier en euros</strong> ! ${I('\\blacksquare')}
     </p>
   </div>
@@ -187,15 +187,17 @@ export const pdf05 = wrapDoc(
         de demain ${I('E_{n+1}')} parmi ces ${I('n+1')} valeurs suit exactement la <strong>loi uniforme discrète sur ${I('\\{1, 2, \\dots, n+1\\}')}</strong> (en brisant les ex-æquo au hasard).</li>
       <li>L’événement ${I('E_{n+1} \\le E_{(k)}')} (où ${I('E_{(k)}')} est le ${I('k')}-ième plus petit parmi les ${I('n')} résidus de calibration)
         est réalisé dès que ${I('E_{n+1}')} ne fait PAS partie des ${I('(n + 1 - k)')} valeurs strictement les plus grandes parmi les ${I('n+1')} résidus,
-        c’est-à-dire dès que son rang est dans ${I('\\{1, 2, \\dots, k\\}')} (exactement ${I('k')} positions équiprobables sur ${I('n+1')}) !</li>
+        c’est-à-dire dès que son rang est dans ${I('\\{1, 2, \\dots, k\\}')} (exactement ${I('k')} positions équiprobables sur ${I('n+1')}) ; cela suppose ${I('k \\le n')}, c.-à-d. ${I('\\alpha \\ge 1/(n+1)')} (sinon ${I('\\hat{Q} = +\\infty')}).</li>
       <li>Par définition de la partie entière supérieure (${I('\\lceil u \\rceil \\ge u')}) :
         ${D(`\\mathbb{P}\\big(Y_{n+1} \\le \\hat{f}(X_{n+1}) + \\hat{Q}\\big) \\;=\\; \\mathbb{P}\\big(E_{n+1} \\le E_{(k)}\\big) \\;\\ge\\; \\frac{k}{n + 1} \\;=\\; \\frac{\\lceil (1 - \\alpha)(n + 1) \\rceil}{n + 1} \\;\\ge\\; 1 - \\alpha. \\qquad \\blacksquare`)}
       </li>
     </ol>
     <p style="margin-bottom:0;">
       <strong>Exemple chiffré :</strong> Avec ${I('n = 19')} jours de calibration et ${I('1 - \\alpha = 0.85')}, on prend
-      ${I('k = \\lceil 0.85 \\times 20 \\rceil = \\mathbf{17}')} : ajouter simplement le 17e plus grand résidu ${I('E_{(17)}')} à la prédiction LightGBM
+      ${I('k = \\lceil 0.85 \\times 20 \\rceil = \\mathbf{17}')} : ajouter simplement le 17e plus petit résidu ${I('E_{(17)}')} (soit le 3e plus grand) à la prédiction LightGBM
       garantit mathématiquement au moins ${I('17/20 = 85\\%')} de couverture, quelle que soit la loi des absences !
+      <em>Attention :</em> cette garantie est <strong>marginale</strong> (en moyenne sur les jours et sur le tirage de la calibration),
+      pas conditionnelle à un jour ${I('X_{n+1} = x')} donné.
     </p>
   </div>
 
@@ -244,7 +246,7 @@ export const pdf05 = wrapDoc(
       <text x="439" y="27" text-anchor="middle" font-size="8.6" font-weight="700" fill="#047857">3. NEWSVENDOR (RO)</text>
       <text x="439" y="42" text-anchor="middle" font-size="7.6" fill="#334155">min{R ∈ ℤ+ : F_t(R) ≥ q*}</text>
       <text x="439" y="54" text-anchor="middle" font-size="7.6" fill="#334155">Réserve exacte P84,3</text>
-      <text x="439" y="67" text-anchor="middle" font-size="7.4" font-weight="700" fill="#059669">Gain : 8 552 € / 14 j</text>
+      <text x="439" y="67" text-anchor="middle" font-size="7.4" font-weight="700" fill="#059669">Gain : 12 260 € / 14 j</text>
 
       <line x1="514" y1="44" x2="540" y2="44" stroke="#475569" stroke-width="1.6" marker-end="url(#arr5)"/>
 

@@ -167,7 +167,7 @@ export const Lab05NewsvendorML: React.FC = () => {
               proofSteps={[
                 String.raw`\text{Identité Brut/Net : } (R-a)_+ = R - a + (a-R)_+ \implies C_{\mathrm{net}}(R) = -c_o\mu_t + c_o R + (c_o+c_u)\mathbb{E}[(\tilde{A}_t-R)_+].`,
                 String.raw`\text{En passant de } R \text{ à } R+1 : \text{ gain si } \tilde{A}_t > R \;(-c_u), \text{ surcoût si } \tilde{A}_t \le R \;(+c_o).`,
-                String.raw`\Delta^2 C(R) = (c_o+c_u)\,p(R+1) \ge 0 \text{ (convexité discrète)} \implies R^* \text{ est l'unique minimum global entier ! }\blacksquare`,
+                String.raw`\Delta^2 C(R) = (c_o+c_u)\,p(R+1) \ge 0 \text{ (convexité discrète)} \implies R^* \text{ (premier } R \text{ avec } \Delta C(R) \ge 0) \text{ est un minimum global entier ! }\blacksquare`,
               ]}
             />
           </div>
@@ -307,12 +307,12 @@ export const Lab05NewsvendorML: React.FC = () => {
               title="Pinball Loss (Alignement Métier) & Garantie Conforme Finie"
               badge="Théorèmes 1 & 2"
               accent="indigo"
-              tex={String.raw`\mathcal{L}_{q^*}(y,\hat{y}) = q^*(y-\hat{y})_+ + (1-q^*)(\hat{y}-y)_+ = \frac{1}{c_u+c_o} C_{\mathrm{net}}(\hat{y})`}
+              tex={String.raw`\mathcal{L}_{q^*}(y,\hat{y}) = q^*(y-\hat{y})_+ + (1-q^*)(\hat{y}-y)_+ \implies \mathbb{E}\big[\mathcal{L}_{q^*}(Y,\hat{y})\big] = \frac{1}{c_u+c_o} C_{\mathrm{net}}(\hat{y})`}
               liveTex={String.raw`\mathbb{P}\big(Y_{n+1} \le \hat{f}(X_{n+1}) + E_{(\lceil(1-\alpha)(n+1)\rceil)}\big) \;\ge\; 1 - \alpha \quad (\text{sans hypothèse gaussienne !})`}
               proofSteps={[
                 String.raw`\text{Leibniz sur } R(\hat{y}) = \mathbb{E}[\mathcal{L}_q(Y,\hat{y})] : \; R'(\hat{y}) = -q(1-F(\hat{y})) + (1-q)F(\hat{y}) = F(\hat{y}) - q = 0 \iff \hat{y}^* = F^{-1}(q).`,
-                String.raw`\text{Sous échangeabilité de } (X_1,Y_1),\dots,(X_{n+1},Y_{n+1}), \text{ le rang de } E_{n+1} \text{ est uniforme sur } \{1,\dots,n+1\}.`,
-                String.raw`\text{Donc } \mathbb{P}(E_{n+1} \le E_{(k)}) \ge \frac{k}{n+1} = \frac{\lceil(1-\alpha)(n+1)\rceil}{n+1} \ge 1-\alpha. \;\blacksquare`,
+                String.raw`\text{Sous échangeabilité de } (X_1,Y_1),\dots,(X_{n+1},Y_{n+1}), \text{ le rang de } E_{n+1} \text{ est uniforme sur } \{1,\dots,n+1\} \text{ (ex-æquo brisés au hasard)}.`,
+                String.raw`\text{Donc } \mathbb{P}(E_{n+1} \le E_{(k)}) \ge \frac{k}{n+1} = \frac{\lceil(1-\alpha)(n+1)\rceil}{n+1} \ge 1-\alpha \;\; (k \le n). \text{ Garantie marginale, pas conditionnelle à } X_{n+1}. \;\blacksquare`,
               ]}
             />
           </div>
