@@ -19,6 +19,11 @@ Interactive visual demos, mathematical explainer PDFs, and Pyomo/Gurobi notebook
   4. **DS #5 — Incident Field Staff Dispatch**: Interactive clickable 12-station 3-line city transit map comparing Nearest-Agent Greedy vs. Exact Skill-Matched Assignment MIP under SLA $T_{\max}$.
   5. **DS #6 — ML Absence Forecasting → Reserve Sizing**: 14-day probabilistic fan chart, SHAP feature attribution, Newsvendor critical fractile optimizer, and live handoff button pushing forecasted absences straight into DS #1 Tram Rostering.
 
+### C. MathLab RO — 6 Visual Mathematical Mini-Apps (`math-lab-suite/`)
+- **URL (local dev)**: `http://localhost:5175/`
+- **Run**: `cd math-lab-suite && npm run dev`
+- **What it shows**: A portal hosting **6 visual, KaTeX-powered interactive mini-apps** mirroring `notebooks/00_*.ipynb` through `notebooks/05_*.ipynb` 1-to-1, with live sliders dynamically updating SVG plots and LaTeX equations, expandable step-by-step proofs, complete symbol-by-symbol notation dictionaries, and direct links in every app to the matching French Math PDF and `.ipynb` notebook.
+
 ## 2. Mathematical & Algorithmic Explainer PDFs (`docs/`)
 
 - `docs/Optimization_LP_to_MIP_Mathematical_Guide.pdf` — 6-page deep dive into Simplex, KKT QP, exact rotated SOCP for $h^{3/2}$, Kelley Outer Approximation, and MISOCP Branch-and-Bound.

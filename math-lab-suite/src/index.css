@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F6F8FC;
+    color: #0F172A;
+  }
+
+  .font-serif-math {
+    font-family: 'Newsreader', Georgia, serif;
+  }
+
+  .font-mono-code {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Make KaTeX formulas clean, crisp and scrollable on narrow viewports */
+.katex-display {
+  margin: 0.45rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2rem 0.1rem;
+}
+
+.katex {
+  font-size: 1.04em;
+}
+
+/* Custom subtle range slider */
+input[type='range'] {
+  accent-color: #4f46e5;
+  cursor: pointer;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
