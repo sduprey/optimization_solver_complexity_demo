@@ -1,5 +1,9 @@
 import { I, D, wrapDoc } from './shared.mjs';
 
+// Tagged helpers: im`...` / dm`...` take raw LaTeX (single backslashes).
+const im = (s, ...v) => I(String.raw(s, ...v));
+const dm = (s, ...v) => D(String.raw(s, ...v));
+
 export const pdf01 = wrapDoc(
   '01 · Roulement des Conducteurs Tramway — Cours Complet ILP, Génération de Colonnes & CP-SAT',
   '#38bdf8',
@@ -112,6 +116,58 @@ export const pdf01 = wrapDoc(
     </p>
   </div>
 
+  <h3>2.1 bis. Validité, dominance et caractère « facette » de la coupe de clique (preuves)</h3>
+  <p>
+    <em>Intuition.</em> Dessinons le <strong>graphe de conflits</strong> : un sommet par variable, une arête entre deux variables qui ne peuvent pas valoir 1 ensemble.
+    ${im`x_{i,t,\text{N}}`}, ${im`x_{i,t+1,\text{M}}`} et ${im`x_{i,t+1,\text{J}}`} forment un triangle (une <em>clique</em>). Dans une clique, au plus un sommet peut être choisi :
+    c’est exactement ce que dit (3), alors que les inégalités par paires ne « voient » que les arêtes une à une.
+  </p>
+  <div class="fig">
+    <svg viewBox="0 0 520 128" xmlns="http://www.w3.org/2000/svg">
+      <line x1="120" y1="25" x2="60" y2="100" stroke="#e11d48" stroke-width="2"/>
+      <line x1="120" y1="25" x2="180" y2="100" stroke="#e11d48" stroke-width="2"/>
+      <line x1="60" y1="100" x2="180" y2="100" stroke="#e11d48" stroke-width="2"/>
+      <circle cx="120" cy="25" r="23" fill="#6366f1"/><text x="120" y="29" font-size="10" fill="#fff" text-anchor="middle">N (t)</text>
+      <circle cx="60" cy="100" r="23" fill="#0ea5e9"/><text x="60" y="104" font-size="10" fill="#fff" text-anchor="middle">M (t+1)</text>
+      <circle cx="180" cy="100" r="23" fill="#f59e0b"/><text x="180" y="104" font-size="10" fill="#fff" text-anchor="middle">J (t+1)</text>
+      <text x="45" y="60" font-size="10" fill="#be123c">1 h</text>
+      <text x="160" y="60" font-size="10" fill="#be123c">8 h</text>
+      <text x="95" y="124" font-size="10" fill="#be123c">même jour</text>
+      <text x="240" y="40" font-size="11" fill="#0f172a">Paires : x_N + x_M ≤ 1, x_N + x_J ≤ 1, x_M + x_J ≤ 1</text>
+      <text x="240" y="60" font-size="11" fill="#0f172a">→ autorisent (½, ½, ½), somme 1,5</text>
+      <text x="240" y="85" font-size="11" fill="#047857">Clique : x_N + x_M + x_J ≤ 1</text>
+      <text x="240" y="105" font-size="11" fill="#047857">→ sommets 0, e_N, e_M, e_J tous entiers</text>
+    </svg>
+    <div class="fig-cap">Le triangle de conflits d’un conducteur entre le jour ${im`t`} et le jour ${im`t+1`} (repos réel indiqué sur les arêtes).</div>
+  </div>
+  <div class="box-flow box-sky">
+    <div class="box-title">Proposition 1 (validité, dominance, description exacte)</div>
+    <p>Notons ${im`P_{\text{paires}} = \{x \in [0,1]^3 : x_N + x_M \le 1,\ x_N + x_J \le 1,\ x_M + x_J \le 1\}`} et ${im`P_{\text{clique}} = \{x \ge 0 : x_N + x_M + x_J \le 1\}`}.</p>
+    <ol>
+      <li><strong>Mêmes points entiers.</strong> Un point de ${im`\{0,1\}^3`} vérifie les trois paires ${im`\iff`} il a au plus un 1 ${im`\iff`} il vérifie la clique.</li>
+      <li><strong>${im`P_{\text{clique}} \subseteq P_{\text{paires}}`}.</strong> Si ${im`x \ge 0`} et ${im`x_N + x_M + x_J \le 1`}, alors ${im`x_N + x_M \le x_N + x_M + x_J \le 1`} (car ${im`x_J \ge 0`}),
+        idem pour les deux autres paires, et chaque ${im`x_k \le 1`}.</li>
+      <li><strong>Inclusion stricte.</strong> ${im`(\tfrac12, \tfrac12, \tfrac12) \in P_{\text{paires}} \setminus P_{\text{clique}}`}.</li>
+      <li><strong>${im`P_{\text{clique}}`} est exactement l’enveloppe convexe des solutions entières.</strong> Ses sommets (Lemme 1 du Guide 00 : 3 contraintes actives indépendantes parmi les 4)
+        sont ${im`0`} (les trois ${im`x_k = 0`}) et ${im`e_N, e_M, e_J`} (la clique et deux ${im`x_k = 0`}) : tous entiers. Un polyèdre borné est l’enveloppe convexe de ses sommets,
+        donc ${im`P_{\text{clique}} = \mathrm{conv}\{0, e_N, e_M, e_J\}`}.</li>
+      <li><strong>Facette.</strong> La face ${im`\{x \in P_{\text{clique}} : x_N + x_M + x_J = 1\}`} contient les trois points affinement indépendants ${im`e_N, e_M, e_J`} : elle est de dimension 2
+        dans un polyèdre de dimension 3. Aucune inégalité valide ne peut la renforcer. ${im`\blacksquare`}</li>
+    </ol>
+  </div>
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 1 (arrondi de Chvátal–Gomory) — d’où vient la clique</div>
+    <p>Soit ${im`Ax \le b`} un système vérifié par tout ${im`x \in \mathbb{Z}_+^n`} admissible et ${im`u \ge 0`}. Alors ${im`\lfloor u^\top A \rfloor x \le \lfloor u^\top b \rfloor`} est valide pour ces points entiers.</p>
+    <p style="margin-bottom:0;"><strong>Preuve.</strong> (i) ${im`u \ge 0`} : ${im`u^\top A x \le u^\top b`}. (ii) ${im`x \ge 0`} et ${im`\lfloor (u^\top A)_j \rfloor \le (u^\top A)_j`} : ${im`\lfloor u^\top A \rfloor x \le u^\top A x`}.
+      (iii) Le membre de gauche est entier (coefficients et ${im`x`} entiers) et ${im`\le u^\top b`}, donc ${im`\le \lfloor u^\top b \rfloor`}. ${im`\blacksquare`}
+      <br/><em>Application :</em> avec ${im`u = (\tfrac12, \tfrac12, \tfrac12)`} sur les trois paires, ${im`u^\top A = (1, 1, 1)`} et ${im`u^\top b = \tfrac32`} : on obtient ${im`x_N + x_M + x_J \le \lfloor 1.5 \rfloor = 1`}.</p>
+  </div>
+  <p>
+    <strong>Pourquoi c’est utile sur le terrain :</strong> le modèle de démonstration contient ${im`12 \times 13 = 156`} cliques (3). Remplacer 2 inégalités par paire par 1 clique réduit le modèle
+    <em>et</em> resserre la relaxation : le solveur part d’une meilleure borne et explore moins de nœuds. Gurobi et HiGHS cherchent automatiquement de telles cliques (« clique cuts »),
+    mais les écrire soi-même rend le modèle robuste quel que soit le solveur.
+  </p>
+
   <h3>2.2. Preuve des fenêtres glissantes (5) et Table de Vérité du Repos Hebdomadaire 35h (6)</h3>
   <p>
     <strong>Série maximale de 5 jours travaillés :</strong> Posons ${I('w_{i,t} = 1 - x_{i,t,\\text{R}} \\in \\{0,1\\}')}.
@@ -146,6 +202,19 @@ export const pdf01 = wrapDoc(
     Enfin, imposer ${I('\\sum_{t \\in \\text{Sem}_k} u_{i,t} \\ge 1')} garantit au moins un bloc de 2 jours consécutifs de repos par semaine ${I('k')}.
     Un seul jour de repos ne suffirait pas toujours : Nuit du jour ${I('t-1')} finie à 04h00 le jour ${I('t')}, repos le jour ${I('t')}, Matin à 05h00 le jour ${I('t+1')} : seulement ${I('25')} h.
   </p>
+  <div class="box-flow box-sky">
+    <div class="box-title">Proposition 2 (exactitude de Fortet, et pourquoi (6c) est ici superflue)</div>
+    <p><strong>(a) Exactitude.</strong> Pour ${im`a, b \in \{0,1\}`} : ${im`\max(0, a + b - 1) = ab = \min(a, b)`}. <em>Preuve :</em> si ${im`a = b = 1`}, les trois valent 1 ;
+      sinon un des deux est nul, donc ${im`ab = 0`}, ${im`\min(a,b) = 0`} et ${im`a + b - 1 \le 0`}. Les contraintes (6b)–(6c) avec ${im`u \in [0,1]`} disent
+      ${im`\max(0, a+b-1) \le u \le \min(a,b)`} : l’intervalle est réduit au point ${im`ab`}. Donc <strong>dès que les ${im`x`} sont binaires, ${im`u`} est entier</strong>, à l’optimum comme partout ailleurs.</p>
+    <p><strong>(b) Relaxation LP.</strong> Si les ${im`x`} sont fractionnaires, l’intervalle ne se réduit plus : avec ${im`a = b = \tfrac12`}, ${im`u \in [0, \tfrac12]`}. C’est pourquoi seules les ${im`x`} doivent être binaires,
+      mais la relaxation LP reste plus faible que le problème entier.</p>
+    <p style="margin-bottom:0;"><strong>(c) Ici, (6b) suffit.</strong> ${im`u`} n’apparaît que dans (6), sous la forme ${im`\sum u \ge 1`}. Avec seulement (6b) : si ${im`x`} binaire contient un bloc de deux repos
+      ${im`(t, t+1)`} dans la semaine ${im`k`}, on choisit ${im`u_{i,t} = 1`} et les autres ${im`u = 0`} ; réciproquement, si ${im`\sum_{t \in \text{Sem}_k} u_{i,t} \ge 1`}, un ${im`u_{i,t} > 0`} existe et
+      ${im`0 < u_{i,t} \le \min(x_{i,t,\text{R}}, x_{i,t+1,\text{R}})`} force ${im`x_{i,t,\text{R}} = x_{i,t+1,\text{R}} = 1`}. Les ensembles de ${im`x`} réalisables sont identiques ; (6c) ne fait qu’imposer
+      la valeur exacte du produit (utile si ${im`u`} intervenait aussi dans l’objectif ou dans une contrainte ${im`\le`}). ${im`\blacksquare`}</p>
+  </div>
+
   <div class="box box-emerald">
     <div class="box-title">À retenir</div>
     <p style="margin-bottom:0;">Les règles sociales se traduisent en inégalités linéaires sur des binaires : transitions interdites (cliques), fenêtres glissantes (série max), et produits de binaires linéarisés par Fortet (${I('u \\le x,\\ u \\le y,\\ u \\ge x + y - 1')}), exacts dès que ${I('x, y \\in \\{0,1\\}')}.</p>
@@ -177,7 +246,7 @@ export const pdf01 = wrapDoc(
     <strong>Branch-and-Price (Génération de Colonnes)</strong>.
   </p>
 
-  <h3>3.1. Reformulation en Partitionnement d’Ensembles (Set Partitioning)</h3>
+  <h3>3.1. Reformulation par plannings complets (couverture + une colonne par conducteur)</h3>
   <p>
     Au lieu de décider jour par jour, imaginons que nous disposions de l’ensemble ${I('\\Omega_i')} de <strong>tous les plannings mensuels
     individuels 100% légaux</strong> pour le conducteur ${I('i')} (chacun respectant déjà les 11h, les 5 jours max, les 35h, etc.).
@@ -205,6 +274,40 @@ export const pdf01 = wrapDoc(
     \\text{s.c.} \\quad & \\sum_{t,s} a_{t,s}^r\\, \\pi_{t,s} + \\mu_i \\le c_{i,r} && (\\forall i \\in D,\\; \\forall r \\in \\tilde{\\Omega}_i).
   \\end{aligned}`)}
 
+  <h3>3.2. D’où vient le Maître : la reformulation de Dantzig–Wolfe (dérivation)</h3>
+  <p>
+    <em>Intuition.</em> Les contraintes du modèle compact se rangent en deux familles : celles qui ne concernent qu’<strong>un</strong> conducteur (unicité, repos 11h, série, 35h)
+    et celles qui <strong>couplent</strong> les conducteurs (couverture (2)). Dantzig–Wolfe remplace chaque bloc individuel par la liste de ses solutions, et ne garde comme
+    contraintes explicites que le couplage. (Dans cette section, l’équité (7), qui couple aussi les conducteurs, est mise de côté : ${im`\lambda_{\text{eq}} = 0`}.)
+  </p>
+  <div class="box-flow box-sky">
+    <div class="box-title">Proposition 3 (reformulation exacte et force de la relaxation)</div>
+    <p>Pour chaque conducteur ${im`i`}, soit ${im`X_i \subset \{0,1\}^{T \times S}`} l’ensemble <em>fini</em> des plannings ${im`x_i`} vérifiant (1), (3)–(6) ; on les numérote
+      ${im`X_i = \{a^r : r \in \Omega_i\}`}, et ${im`c_{i,r} = \sum_{t,s} c_{i,t,s} a^r_{t,s}`}.</p>
+    <ol>
+      <li><strong>Problème entier.</strong> ${im`x_i \in X_i \iff x_i = \sum_{r \in \Omega_i} \theta_{i,r}\, a^r`} avec ${im`\theta_{i,r} \in \{0,1\}`} et ${im`\sum_r \theta_{i,r} = 1`} (on choisit exactement un planning).
+        Le coût et la couverture étant linéaires en ${im`x_i`}, le modèle compact équivaut au Maître entier : ${im`\min \sum c_{i,r}\theta_{i,r}`} s.c. ${im`\sum_{i,r} a^r_{t,s}\theta_{i,r} \ge R_{t,s}`}, ${im`\sum_r \theta_{i,r} = 1`}, ${im`\theta`} binaire.</li>
+      <li><strong>Relaxation.</strong> En relâchant ${im`\theta \ge 0`}, ${im`x_i = \sum_r \theta_{i,r} a^r`} décrit exactement ${im`\mathrm{conv}(X_i)`} (l’ensemble des combinaisons convexes d’un ensemble fini
+        est convexe, contient ces points, et est contenu dans tout convexe qui les contient, par récurrence sur le nombre de points).</li>
+      <li><strong>Force (Geoffrion).</strong> Notons ${im`P_i`} le polyèdre de la relaxation LP de (1), (3)–(6) pour le conducteur ${im`i`}. ${im`P_i`} est convexe et contient ${im`X_i`}, donc
+        ${im`\mathrm{conv}(X_i) \subseteq P_i`}, d’où ${dm`z_{\text{LP}}^{\text{compact}} \;\le\; z_{\text{LP}}^{\text{Maître}} \;\le\; z_{\text{IP}}.`}
+        La première inégalité vient de ce que toute solution du Maître LP donne des ${im`x_i \in P_i`} de même coût ; la seconde de ce qu’une solution entière donne un ${im`\theta`} binaire. ${im`\blacksquare`}</li>
+    </ol>
+    <p style="margin-bottom:0;"><em>Conséquence :</em> le Maître LP est au moins aussi bon que la relaxation compacte, et il peut être strictement meilleur lorsque ${im`P_i`} a des sommets fractionnaires
+      (ce qui arrive avec les fenêtres glissantes et Fortet). La symétrie disparaît aussi : deux conducteurs identiques ne créent plus de solutions équivalentes dans l’arbre.</p>
+  </div>
+  <div class="box-flow box-sky">
+    <div class="box-title">Pourquoi ce dual, et pourquoi ces signes ? (dérivation par dualité faible)</div>
+    <p>Soit ${im`\theta \ge 0`} réalisable pour le Maître et ${im`(\pi, \mu)`} vérifiant ${im`\pi \ge 0`} et ${im`\sum_{t,s} a^r_{t,s}\pi_{t,s} + \mu_i \le c_{i,r}`} pour toute colonne. Alors</p>
+    ${dm`\begin{aligned}
+\sum_{i,r} c_{i,r}\theta_{i,r} \;&\overset{(\theta \ge 0)}{\ge}\; \sum_{i,r}\Big(\sum_{t,s} a^r_{t,s}\pi_{t,s} + \mu_i\Big)\theta_{i,r}
+= \sum_{t,s}\pi_{t,s}\underbrace{\sum_{i,r} a^r_{t,s}\theta_{i,r}}_{\ge R_{t,s}} + \sum_i \mu_i \underbrace{\sum_r \theta_{i,r}}_{= 1} \\
+&\overset{(\pi \ge 0)}{\ge}\; \sum_{t,s} R_{t,s}\pi_{t,s} + \sum_i \mu_i.
+\end{aligned}`}
+    <p style="margin-bottom:0;">La dernière inégalité exige ${im`\pi \ge 0`} (contrainte ${im`\ge`}) ; pour ${im`\mu_i`}, la contrainte étant une égalité, aucun signe n’est requis. Dans la version agrégée du notebook
+      (${im`\sum_r \theta_r \le |D|`}), il faut ${im`\mu \le 0`} pour que ${im`\mu \sum_r \theta_r \ge \mu |D|`}. Maximiser ce minorant sur ${im`(\pi, \mu)`} donne exactement le Dual du RMP écrit ci-dessus.</p>
+  </div>
+
   <div class="box-flow box-emerald">
     <div class="box-title">Théorème 1 (Critère Exact d’Optimalité par Coût Réduit en Génération de Colonnes) — Preuve Complète</div>
     <p>
@@ -227,6 +330,19 @@ export const pdf01 = wrapDoc(
       ce planning vaut <em>plus</em> en valeur duale (${I('\\sum \\pi_{t,s}^* a_{t,s}^{r^*} + \\mu_i^*')}) que son coût salarial ${I('c_{i,r^*}')} !
       On l’ajoute à ${I('\\tilde{\\Omega}_i')} et on ré-optimise le RMP (c’est exactement un pivot du Simplexe sur une colonne générée à la volée).
     </p>
+  </div>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Proposition 4 (borne de Lagrange / Lasdon : savoir où l’on en est avant la fin)</div>
+    <p>À toute itération, avec ${im`\bar c_i^* = \min_{r \in \Omega_i} \bar c_{i,r}`} (fourni par le pricing) :
+      ${dm`z_{\text{RMP}}^* + \sum_{i \in D} \min(\bar c_i^*, 0) \;\le\; z_{\text{MP}}^* \;\le\; z_{\text{RMP}}^*.`}</p>
+    <p style="margin-bottom:0;"><strong>Preuve.</strong> À droite : le RMP est le Maître restreint à moins de colonnes. À gauche : pour ${im`\theta`} réalisable du Maître complet, écrivons
+      ${im`c_{i,r} = \bar c_{i,r} + \sum_{t,s} a^r_{t,s}\pi^*_{t,s} + \mu_i^*`} :
+      ${im`\sum c_{i,r}\theta_{i,r} = \sum_{i,r} \bar c_{i,r}\theta_{i,r} + \sum_{t,s}\pi^*_{t,s}\sum_{i,r} a^r_{t,s}\theta_{i,r} + \sum_i \mu_i^* \ge \sum_i \bar c_i^* \cdot 1 + \sum_{t,s}\pi^*_{t,s} R_{t,s} + \sum_i \mu_i^*`},
+      car ${im`\bar c_{i,r} \ge \bar c_i^*`}, ${im`\sum_r \theta_{i,r} = 1`} et ${im`\pi^* \ge 0`}. Le dernier terme vaut ${im`z_{\text{RMP}}^*`} (dualité forte sur le RMP). ${im`\blacksquare`}
+      <br/><em>Version agrégée du notebook</em> (${im`\sum_r \theta_r \le 8`}, ${im`\mu \le 0`}) : ${im`z_{\text{RMP}}^* + 8 \min(\bar c^*, 0) \le z_{\text{MP}}^*`}. À l’itération 21 du notebook :
+      ${im`7009.3 + 8 \times (-686.5) = 1517.3 \le 7000`}. La borne est valide mais lâche ici ; la borne triviale ${im`\sum R_{t,s} c_s = 7000`} est meilleure. Sur de grandes instances, elle sert à arrêter
+      la génération de colonnes quand l’écart devient petit (« tailing-off »).</p>
   </div>
 
   <div class="box box-amber">
@@ -287,6 +403,25 @@ export const pdf01 = wrapDoc(
     <em>Pourquoi la récurrence est exacte (principe de Bellman) :</em> le coût réduit est une somme de termes journaliers et la légalité ne dépend que de l’état ${I('(s, k)')} de la veille.
     Un meilleur planning complet passant par l’état ${I('(t, s, k)')} commence donc forcément par un meilleur début de planning jusqu’à cet état : il suffit de garder, pour chaque état, la meilleure valeur ${I('V')}.
   </p>
+  <div class="box-flow box-emerald">
+    <div class="box-title">Théorème 2 (exactitude de la récurrence de Bellman) — preuve par récurrence</div>
+    <p>Pour ${im`t \ge 1`}, notons ${im`\mathcal{P}_t(s, k)`} l’ensemble des débuts de planning légaux ${im`(s_1, \dots, s_t)`} qui se terminent dans l’état ${im`(s, k)`}
+      (dernier poste ${im`s`}, ${im`k`} jours travaillés consécutifs en fin de séquence), et ${im`w(\tau, s) = c_{i,\tau,s} - \pi^*_{\tau,s}`}.
+      <strong>Énoncé :</strong> ${im`V(t, s, k) = \min_{(s_1..s_t) \in \mathcal{P}_t(s,k)} \sum_{\tau=1}^{t} w(\tau, s_\tau)`} (avec ${im`\min \emptyset = +\infty`}).</p>
+    <ol>
+      <li><strong>Initialisation (${im`t = 0`}).</strong> Seule la séquence vide existe, dans l’état ${im`(\text{R}, 0)`} (veille de l’horizon au repos), de coût 0 : c’est ${im`V(0, \text{R}, 0) = 0`}.</li>
+      <li><strong>Hérédité.</strong> Une séquence de ${im`\mathcal{P}_t(s', k')`} est, de façon unique, une séquence de ${im`\mathcal{P}_{t-1}(s, k)`} suivie du poste ${im`s'`}, où ${im`(s,k) \to (s',k')`} est une transition légale
+        (c’est la définition de l’état : il ne dépend que de l’état précédent et du nouveau poste). Son coût est le coût du préfixe ${im`+\, w(t, s')`}. Donc
+        ${dm`\min_{\mathcal{P}_t(s',k')} \text{coût} = w(t, s') + \min_{(s,k) \to (s',k')} \ \min_{\mathcal{P}_{t-1}(s,k)} \text{coût} = w(t, s') + \min_{(s,k) \to (s',k')} V(t-1, s, k).`}</li>
+      <li><strong>Conclusion.</strong> Les plannings légaux complets sont l’union disjointe des ${im`\mathcal{P}_H(s,k)`} ; comme ${im`\bar c_{i,r} = -\mu_i^* + \sum_t w(t, s_t)`},
+        ${im`\min_r \bar c_{i,r} = \min_{s,k} V(H, s, k) - \mu_i^*`}. ${im`\blacksquare`}</li>
+    </ol>
+    <p style="margin-bottom:0;"><strong>Exemple à la main</strong> (2 jours de la Section 3, ${im`\pi^*_{1,\text{M}} = 190`}, ${im`\pi^*_{2,\text{M}} = 200`}, ${im`\mu_1^* = -70`}) :
+      ${im`w(1, \text{M}) = 120 - 190 = -70`}, ${im`w(2, \text{M}) = 130 - 200 = -70`}, ${im`w(\cdot, \text{R}) = 0`} (J et N, sans demande, ont des poids positifs et ne sont jamais choisis).
+      Jour 1 : ${im`V(1, \text{M}, 1) = -70`}, ${im`V(1, \text{R}, 0) = 0`}. Jour 2 : ${im`V(2, \text{M}, 2) = -70 + V(1,\text{M},1) = -140`}, ${im`V(2, \text{M}, 1) = -70 + V(1,\text{R},0) = -70`},
+      ${im`V(2, \text{R}, 0) = \min(-70, 0) = -70`}. Minimum : ${im`-140`}, donc ${im`\bar c^* = -140 - (-70) = -70`}, atteint par ${im`(\text{M}, \text{M})`} : exactement la colonne ${im`r_3`} trouvée à la main.</p>
+  </div>
+
   <div class="box box-emerald">
     <div class="box-title">À retenir</div>
     <p style="margin-bottom:0;">La génération de colonnes alterne un LP maître (qui fixe des prix ${I('\\pi, \\mu')}) et un plus court chemin (qui cherche un planning de coût réduit négatif). Quand il n’en existe plus, le maître LP est optimal sur tous les plannings, sans les avoir énumérés.</p>
@@ -320,6 +455,21 @@ export const pdf01 = wrapDoc(
     contre branche « jamais ensemble » (aucun planning ne contient les deux). Ces règles s’imposent aussi dans le DAG en supprimant des arcs ou des états.
   </p>
 
+  <div class="box-flow box-sky">
+    <div class="box-title">Proposition 5 (les deux règles de branchement sont valides et complètes)</div>
+    <p><strong>(a) Variables originales.</strong> Supposons les colonnes de chaque ${im`\Omega_i`} distinctes et ${im`\hat x_{i,t,s} = \sum_{r : a^r_{t,s} = 1}\theta_{i,r} \in \{0,1\}`} pour tous ${im`(t,s)`}. Alors ${im`\theta_i`} est entier.
+      <em>Preuve :</em> chaque planning a exactement un poste par jour, donc ${im`\sum_s \hat x_{i,t,s} = \sum_r \theta_{i,r} = 1`} : ${im`\hat x_i`} a un seul 1 par jour, c’est un planning ${im`\hat a`}.
+      Si ${im`\theta_{i,r} > 0`}, pour chaque jour ${im`t`}, ${im`\hat x_{i,t,s^r_t} \ge \theta_{i,r} > 0`} donc ${im`= 1`} : le poste de ${im`r`} au jour ${im`t`} est celui de ${im`\hat a`}. Ainsi ${im`a^r = \hat a`} ;
+      les colonnes étant distinctes, une seule colonne a ${im`\theta_{i,r} > 0`}, et elle vaut 1. Par contraposée, si ${im`\theta`} est fractionnaire, un ${im`\hat x_{i,t,s}`} est fractionnaire et l’on peut brancher dessus.
+      Les deux branches ${im`\hat x_{i,t,s} = 0`} / ${im`= 1`} partitionnent les solutions entières (où ${im`\hat x`} est binaire).</p>
+    <p style="margin-bottom:0;"><strong>(b) Ryan–Foster</strong> (partitionnement ${im`\sum_r a^r_{\ell}\theta_r = 1`} pour chaque ligne ${im`\ell`}, colonnes distinctes). Si ${im`\theta`} est fractionnaire, il existe deux lignes
+      ${im`\ell_1, \ell_2`} avec ${im`0 < \sum_{r : a^r_{\ell_1} = a^r_{\ell_2} = 1}\theta_r < 1`}. <em>Preuve :</em> soit ${im`0 < \theta_k < 1`} et ${im`\ell_1`} une ligne couverte par ${im`k`}.
+      Comme ${im`\sum_{r \ni \ell_1}\theta_r = 1`} et ${im`\theta_k < 1`}, une autre colonne ${im`l \ni \ell_1`} a ${im`\theta_l > 0`}. ${im`k \ne l`}, donc une ligne ${im`\ell_2`} est couverte par l’une et pas l’autre ;
+      disons par ${im`k`} (sinon on échange les rôles). La somme sur les colonnes couvrant ${im`\ell_1`} et ${im`\ell_2`} contient ${im`\theta_k > 0`}, exclut ${im`\theta_l > 0`},
+      et est ${im`\le \sum_{r \ni \ell_1}\theta_r - \theta_l = 1 - \theta_l < 1`}. Dans une solution entière, ${im`\ell_1`} et ${im`\ell_2`} sont soit dans la même colonne, soit dans deux colonnes différentes :
+      les branches « ensemble » / « séparées » partitionnent bien les solutions entières, et chacune exclut la solution fractionnaire courante. ${im`\blacksquare`}</p>
+  </div>
+
   <h2><span class="num-tag">6.</span> Programmation par Contraintes (CP-SAT) et Automate Fini Déterministe (DFA)</h2>
   <p>
     Une alternative industrielle très puissante (Google <strong>OR-Tools CP-SAT</strong>) consiste à utiliser directement des variables
@@ -346,6 +496,27 @@ export const pdf01 = wrapDoc(
     Le solveur CP-SAT propage instantanément les domaines (filtrage d’arc-consistance en temps linéaire sur la séquence) et apprend des
     clauses de conflit (apprentissage CDCL issu des solveurs SAT), ce qui le rend redoutable pour trouver très vite une solution
     réalisable lorsque les règles métiers sont hautement combinatoires.
+  </p>
+
+  <div class="box-flow box-emerald">
+    <div class="box-title">Théorème 3 (le langage de l’automate est exactement l’ensemble des plannings légaux)</div>
+    <p><strong>Énoncé.</strong> Un mot ${im`w = w_1 \dots w_H \in \Sigma^H`} est accepté ${im`\iff`} (i) aucune paire consécutive ${im`(w_{t-1}, w_t)`} n’est dans ${im`\{(\text{N},\text{M}), (\text{N},\text{J}), (\text{J},\text{M})\}`}
+      et (ii) ${im`w`} ne contient pas 6 postes travaillés consécutifs (on suppose la veille de l’horizon au repos).</p>
+    <p><strong>Preuve.</strong> Notons ${im`k_t`} le nombre de postes travaillés consécutifs se terminant en ${im`t`} (${im`k_t = 0`} si ${im`w_t = \text{R}`}). Montrons par récurrence sur ${im`t`} :
+      « si les ${im`t`} premières lettres vérifient (i)–(ii), l’automate est défini jusqu’à ${im`t`} et son état vaut ${im`(w_t, k_t)`} ; sinon il a rejeté avant ou en ${im`t`} ».
+      Pour ${im`t = 0`}, l’état est ${im`q_0 = (\text{R}, 0)`}. Passage de ${im`t-1`} à ${im`t`}, état ${im`(w_{t-1}, k_{t-1})`} :</p>
+    <ul>
+      <li>si ${im`w_t = \text{R}`}, la transition est toujours définie et donne ${im`(\text{R}, 0) = (w_t, k_t)`} ;</li>
+      <li>si ${im`w_t \ne \text{R}`}, elle est définie ${im`\iff (w_{t-1}, w_t)`} n’est pas interdite et ${im`k_{t-1} < 5`}, c’est-à-dire ${im`k_t = k_{t-1} + 1 \le 5`} ; l’état devient ${im`(w_t, k_t)`}.</li>
+    </ul>
+    <p style="margin-bottom:0;">Chaque étape est définie exactement quand la paire ${im`(w_{t-1}, w_t)`} est autorisée et ${im`k_t \le 5`} ; tous les états étant acceptants (${im`F = Q`}), ${im`w`} est accepté
+      ${im`\iff`} (i) et (ii) valent à toutes les positions. ${im`\blacksquare`}
+      <br/><strong>Comptage.</strong> L’automate a ${im`|Q| = 1 + 3 \times 5 = 16`} états. En propageant le nombre de chemins (même récurrence que Bellman, avec « + » au lieu de « min »), on obtient
+      ${im`3\,931`} plannings légaux sur 7 jours (sur ${im`4^7 = 16\,384`} mots) et ${im`98\,269\,371\,733\,643 \approx 9.8 \times 10^{13}`} sur 28 jours : c’est l’ensemble que Bellman explore implicitement en 449 sommets.</p>
+  </div>
+  <p>
+    <strong>Pourquoi c’est utile sur le terrain :</strong> le même automate sert trois fois : comme vérificateur ${im`\mathcal{O}(H)`} d’un roulement saisi à la main, comme contrainte <code>AddAutomaton</code> en CP-SAT,
+    et comme graphe d’états du pricing en génération de colonnes. Ajouter une règle (par ex. le repos de 35h) revient à enrichir l’état, sans toucher au reste.
   </p>
 
   <h2><span class="num-tag">7.</span> Implémentation Pyomo + Gurobi (Modèle Direct avec Cliques et Équité)</h2>

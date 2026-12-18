@@ -82,6 +82,14 @@ export const pdf05 = wrapDoc(
     </ul>
   </div>
 
+  <div class="box box-emerald">
+    <div class="box-title">Pourquoi c’est utile sur le terrain</div>
+    <p style="margin-bottom:0;">Les budgets d’exploitation parlent souvent en coût « brut » (salaire d’astreinte + pénalité contractuelle par course
+      supprimée), alors que la théorie du newsvendor est écrite en coût « net ». L’équivalence dit comment traduire l’un dans l’autre sans se tromper :
+      ${I('c_o = c_s')} et ${I('c_u = c_{\\text{pen}} - c_s')}. Avec ${I('c_s = 260')} € et une pénalité brute de ${I('1\\,660')} €, on retrouve ${I('c_u = 1\\,400')} € et ${I('q^* = 0.8434')} ;
+      prendre ${I('c_u = 1\\,660')} par erreur donnerait ${I('q = 0.8646')} et une réserve trop grosse chaque jour.</p>
+  </div>
+
   <h2><span class="num-tag">3.</span> Deux Preuves Complètes d’Optimalité : Discret Entier ET Continu</h2>
 
   <div class="box box-sky">
@@ -142,12 +150,46 @@ export const pdf05 = wrapDoc(
     </p>
   </div>
 
+  <div class="box box-sky" style="break-inside:auto;">
+    <div class="box-title">Compléments de preuve : existence du minimum et dérivées de Leibniz détaillées</div>
+    <p>
+      <strong>Lemme 1 (le minimum existe).</strong> Comme ${I('F_t(R) \\to 1')} quand ${I('R \\to \\infty')} et ${I('q^* < 1')}, l’ensemble ${I('\\{R : F_t(R) \\ge q^*\\}')}
+      est non vide, donc son plus petit élément ${I('R^*_t')} existe. De plus ${I('\\Delta C(R) \\to (c_o + c_u) - c_u = c_o > 0')} : au-delà d’un certain rang, chaque réserviste
+      supplémentaire coûte presque ${I('c_o')}, le coût tend vers l’infini, et le minimum ne peut pas « fuir » vers ${I('R \\to \\infty')}.
+    </p>
+    <p>
+      <strong>Pourquoi « premier ${I('R')} avec ${I('\\Delta C \\ge 0')} » est un minimum global.</strong> Pour ${I('R < R^*')}, ${I('\\Delta C(R) < 0')} donc
+      ${I('C(0) > C(1) > \\dots > C(R^*)')}. Pour ${I('R \\ge R^*')}, la suite ${I('\\Delta C')} étant croissante, ${I('\\Delta C(R) \\ge \\Delta C(R^*) \\ge 0')}, donc
+      ${I('C(R^*) \\le C(R^*+1) \\le \\dots')} Un télescopage ${I('C(R) - C(R^*) = \\sum_{s = R^*}^{R-1} \\Delta C(s) \\ge 0')} conclut.
+    </p>
+    <p>
+      <strong>Leibniz pas à pas (cas continu).</strong> La règle ${I('\\frac{d}{dR}\\int_{g(R)}^{h(R)} k(a, R)\\,da = k(h(R), R)\\,h^{\\prime}(R) - k(g(R), R)\\,g^{\\prime}(R) + \\int_{g(R)}^{h(R)} \\partial_R k(a,R)\\,da')}
+      appliquée aux deux termes donne :
+    </p>
+    ${D(`\\begin{aligned}
+       \\frac{d}{dR} \\int_0^R (R - a) f_t(a)\\,da &= \\underbrace{(R - R) f_t(R)}_{=0} + \\int_0^R f_t(a)\\,da = F_t(R), \\\\[3pt]
+       \\frac{d}{dR} \\int_R^{\\infty} (a - R) f_t(a)\\,da &= -\\underbrace{(R - R) f_t(R)}_{=0} - \\int_R^{\\infty} f_t(a)\\,da = -\\big(1 - F_t(R)\\big).
+     \\end{aligned}`)}
+    <p style="margin-bottom:0;">
+      D’où ${I('C^{\\prime}_{\\text{net}}(R) = c_o F_t(R) - c_u (1 - F_t(R))')}, la version continue exacte de ${I('\\Delta C(R)')}. Le lien avec le cas discret est direct :
+      ${I('\\Delta C(R) = C(R+1) - C(R)')} est un « taux de variation sur un pas de 1 », la dérivée est sa limite pour un pas infinitésimal.
+      <em>Contrôle numérique :</em> pour la loi discrète, ${I('C_{\\text{net}}(3) = 468')} € et ${I('C_{\\text{net}}(4) = 512.2')} €, soit bien ${I('\\Delta C(3) = 44.2 = 1660 \\times 0.87 - 1400')}.
+    </p>
+  </div>
+
   <div class="box box-slate">
     <div class="box-title">À retenir</div>
     <ul style="margin-bottom:0;">
       <li>Réserve optimale : le <strong>premier</strong> entier ${I('R')} tel que ${I('F_t(R) \\ge c_u/(c_u + c_o)')}, sans aucun arrondi (ici ${I('R^* = 3')}, car ${I('F_t(2) = 0.65 < 0.8434 \\le F_t(3) = 0.87')}).</li>
       <li>Moyen mnémotechnique : « coût de la pénurie sur coût total » ; plus la pénurie est chère, plus le quantile visé est haut.</li>
     </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">Pourquoi c’est utile sur le terrain</div>
+    <p style="margin-bottom:0;">La règle « premier ${I('R')} tel que ${I('F_t(R) \\ge q^*')} » se lit directement sur un tableau de probabilités
+      cumulées, sans optimiseur : c’est elle que l’on peut afficher au régulateur chaque matin (« avec 3 réservistes, 87 % de chances de tout couvrir ; il faut 84,3 % »).
+      Et si l’on renégocie la pénalité SLA, le nouveau ${I('q^*')} se recalcule de tête.</p>
   </div>
 
   <h2><span class="num-tag">4.</span> Intégration Complète du Déficit Espéré Gaussien ${I('\\mathbb{E}[(\\tilde{A}_t - R)_+]')}</h2>
@@ -189,12 +231,46 @@ export const pdf05 = wrapDoc(
     ${I('260\\,(8.52 - 6 + 0.205) + 1400 \\times 0.205 \\approx 996')} €/jour (on utilise ${I('\\mathbb{E}[(R-\\tilde{A}_t)_+] = R - \\mu + \\mathbb{E}[(\\tilde{A}_t-R)_+]')}).
     Les 12 260 € cités plus haut proviennent du scénario de 14 jours de l’application, avec des ${I('\\mu_t, \\sigma_t')} propres à chaque jour et une réserve entière.
   </p>
+  <div class="box box-sky" style="break-inside:auto;">
+    <div class="box-title">Fonction de perte normale ${I('L(z)')}, dérivée, et coût optimal en forme fermée</div>
+    <p>
+      Notons ${I('L(z) = \\phi(z) - z\\,(1 - \\Phi(z))')} la <strong>fonction de perte normale standard</strong>, de sorte que ${I('\\mathbb{E}[(\\tilde{A}_t - R)_+] = \\sigma L(z)')}.
+      <strong>Lemme 2.</strong> ${I('L^{\\prime}(z) = -(1 - \\Phi(z))')}. <em>Preuve.</em> ${I('\\phi^{\\prime}(z) = -z\\,\\phi(z)')} et ${I('\\Phi^{\\prime} = \\phi')}, donc
+      ${I('L^{\\prime}(z) = -z\\phi(z) - (1 - \\Phi(z)) + z\\,\\phi(z) = -(1 - \\Phi(z))')}. ${I('\\square')} (Interprétation : augmenter ${I('R')} d’une petite quantité réduit le déficit
+      en proportion de la probabilité de pénurie.)
+    </p>
+    <p>
+      <strong>Coût net gaussien.</strong> Avec ${I('\\mathbb{E}[(R - \\tilde{A}_t)_+] = R - \\mu + \\sigma L(z)')} et ${I('R - \\mu = \\sigma z')} :
+    </p>
+    ${D(`\\begin{aligned}
+       C_{\\text{net}}(R) &= c_o\\,\\sigma z + (c_o + c_u)\\,\\sigma L(z), \\\\[3pt]
+       \\frac{dC_{\\text{net}}}{dR} = \\frac{1}{\\sigma}\\frac{dC_{\\text{net}}}{dz} &= c_o - (c_o + c_u)\\big(1 - \\Phi(z)\\big) = 0 \\iff \\Phi(z^*) = \\frac{c_u}{c_u + c_o}.
+     \\end{aligned}`)}
+    <p>
+      On retrouve le fractile critique, ce qui valide la formule. En reportant ${I('1 - \\Phi(z^*) = \\frac{c_o}{c_o + c_u}')} dans le coût, les termes en ${I('z^*')} se compensent :
+    </p>
+    ${D(`C_{\\text{net}}(R^*) = c_o \\sigma z^* + (c_o + c_u)\\sigma\\phi(z^*) - (c_o + c_u)\\sigma z^* \\frac{c_o}{c_o + c_u} = (c_o + c_u)\\,\\sigma\\,\\phi(z^*).`)}
+    <p style="margin-bottom:0;">
+      <strong>Contrôle numérique</strong> (${I('\\mu = 6,\\ \\sigma = 2.5')}) : ${I('z^* = \\Phi^{-1}(0.8434) = 1.0084')}, ${I('\\phi(z^*) = 0.2399')}, donc
+      ${I('C_{\\text{net}}(R^*) = 1660 \\times 2.5 \\times 0.2399 = 995.7')} €/jour, exactement la valeur du notebook. À ${I('R = \\mu')} (${I('z = 0')}) : ${I('C = 1660 \\times 2.5 \\times 0.3989 = 1\\,655.6')} €.
+      Le coût optimal est <strong>proportionnel à ${I('\\sigma')}</strong> : diviser l’incertitude de prévision par deux divise le coût par deux. C’est la justification
+      économique d’un meilleur modèle ML.
+    </p>
+  </div>
+
   <div class="box box-slate">
     <div class="box-title">À retenir</div>
     <ul style="margin-bottom:0;">
       <li>Déficit gaussien : ${I('\\sigma\\,\\big(\\phi(z) - z(1 - \\Phi(z))\\big)')} avec ${I('z = (R - \\mu)/\\sigma')}.</li>
       <li>Passer de P50 à P84,3 divise ici les absences non couvertes par environ 5 (−79 %) pour seulement ${I('1.008\\,\\sigma')} réservistes de plus.</li>
     </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">Pourquoi c’est utile sur le terrain</div>
+    <p style="margin-bottom:0;">La formule ${I('C^* = (c_o + c_u)\\,\\sigma\\,\\phi(z^*)')} chiffre la valeur d’un meilleur prévisionniste :
+      si un nouveau modèle fait passer ${I('\\sigma')} de 2,5 à 2,0 absents, le coût quotidien attendu baisse de ${I('1660 \\times 0.5 \\times 0.2399 \\approx 199')} €/jour,
+      soit environ 73 000 € par an pour un dépôt. C’est l’argument à présenter pour financer un projet de données.</p>
   </div>
 
   <h2><span class="num-tag">5.</span> ML Orienté Décision : Preuves de la Pinball Loss &amp; de la Prédiction Conforme</h2>
@@ -226,6 +302,48 @@ export const pdf05 = wrapDoc(
     ${I('(y - \\hat{y})_+')}, c’est-à-dire sur la <strong>sous-prévision</strong>. Pour une loi entière (dérivée non définie aux sauts), le même calcul
     à gauche et à droite donne ${I('\\hat{y}^* = \\min\\{y : F(y) \\ge q\\}')}, exactement le ${I('R^*')} de la section 3.
   </p>
+
+  <div class="fig">
+    <svg viewBox="0 0 520 140" xmlns="http://www.w3.org/2000/svg">
+      <line x1="40" y1="110" x2="480" y2="110" stroke="#475569" stroke-width="1.2"/>
+      <line x1="260" y1="20" x2="260" y2="114" stroke="#94a3b8" stroke-dasharray="4 3"/>
+      <polyline points="60,94.3 260,110 460,25.7" fill="none" stroke="#7c3aed" stroke-width="3"/>
+      <text x="262" y="126" text-anchor="middle" font-size="10" fill="#334155">y = ŷ</text>
+      <text x="470" y="126" text-anchor="end" font-size="10" fill="#334155">erreur y − ŷ →</text>
+      <text x="70" y="82" font-size="10" fill="#6d28d9">pente 1 − q = 0.157 (sur-prévision, y &lt; ŷ)</text>
+      <text x="275" y="32" font-size="10" fill="#6d28d9">pente q = 0.843 (sous-prévision, y &gt; ŷ)</text>
+    </svg>
+    <div class="fig-cap"><strong>Figure 2 — Pinball loss ${I('\\mathcal{L}_q')} en fonction de l’erreur ${I('y - \\hat{y}')}</strong> (axe horizontal à l’échelle ; la branche de droite est 5,4 fois plus raide que celle de gauche) :
+      la pénalité est un « V » dissymétrique, d’où une prévision tirée vers le haut.</div>
+  </div>
+
+  <div class="box box-sky" style="break-inside:auto;">
+    <div class="box-title">Théorème 1 bis (version générale, sans densité) — Preuve par dérivées à droite et à gauche</div>
+    <p>
+      Soit ${I('Y')} quelconque avec ${I('\\mathbb{E}|Y| < \\infty')} et ${I('R(\\hat{y}) = \\mathbb{E}[\\mathcal{L}_q(Y, \\hat{y})]')}. Pour chaque ${I('y')}, ${I('\\hat{y} \\mapsto \\mathcal{L}_q(y, \\hat{y})')}
+      est convexe (maximum de deux fonctions affines : ${I('\\mathcal{L}_q(y,\\hat{y}) = \\max\\{q(y - \\hat{y}),\\, (1-q)(\\hat{y} - y)\\}')}), donc ${I('R')} est convexe.
+    </p>
+    <p>
+      <strong>Dérivée à droite.</strong> Pour ${I('h > 0')} petit : si ${I('y \\le \\hat{y}')}, ${I('\\frac{\\mathcal{L}_q(y,\\hat{y}+h) - \\mathcal{L}_q(y,\\hat{y})}{h} = 1 - q')} ; si ${I('y > \\hat{y}')},
+      le quotient vaut ${I('-q')} dès que ${I('h < y - \\hat{y}')}. Ces quotients sont bornés par ${I('\\max(q, 1-q)')}, donc par convergence dominée
+      ${I('R^{\\prime}_{+}(\\hat{y}) = (1-q)\\,\\mathbb{P}(Y \\le \\hat{y}) - q\\,\\mathbb{P}(Y > \\hat{y}) = F(\\hat{y}) - q')}.
+      <strong>Dérivée à gauche</strong> (même calcul, ${I('h < 0')}) : ${I('R^{\\prime}_{-}(\\hat{y}) = \\mathbb{P}(Y < \\hat{y}) - q')}.
+    </p>
+    <p>
+      <strong>Condition d’optimalité.</strong> Une fonction convexe est minimale en ${I('\\hat{y}')} si et seulement si ${I('R^{\\prime}_{-}(\\hat{y}) \\le 0 \\le R^{\\prime}_{+}(\\hat{y})')}, soit
+    </p>
+    ${D(`\\mathbb{P}(Y < \\hat{y}) \\;\\le\\; q \\;\\le\\; \\mathbb{P}(Y \\le \\hat{y}) \\qquad\\Longleftrightarrow\\qquad \\hat{y} \\text{ est un quantile d’ordre } q \\text{ de } Y.`)}
+    <p>
+      <strong>Contrôle sur la loi discrète de la section 3</strong> (${I('q = q^*')}) : en ${I('\\hat{y} = 3')}, ${I('\\mathbb{P}(Y < 3) = 0.65 \\le 0.8434 \\le 0.87 = \\mathbb{P}(Y \\le 3)')} : c’est le minimiseur.
+      Valeurs de ${I('R(\\hat{y})')} : 0.4753 (${I('\\hat{y}=2')}), 0.3786 (2.5), <strong>0.2819</strong> (3), 0.2952 (3.5), 0.3086 (4). Et ${I('0.2819 = 468/1660 = C_{\\text{net}}(3)/(c_u + c_o)')} :
+      la pinball loss espérée est exactement le coût newsvendor divisé par ${I('c_u + c_o')}.
+    </p>
+    <p style="margin-bottom:0;">
+      <strong>Version empirique (ce que fait LightGBM).</strong> Sur des données ${I('y_1, \\dots, y_N')}, minimiser ${I('\\frac{1}{N}\\sum_k \\mathcal{L}_q(y_k, \\hat{y})')} revient à appliquer
+      le théorème à la loi empirique : le minimiseur est un quantile empirique d’ordre ${I('q')}. Avec des variables ${I('X')}, LightGBM applique ce principe feuille par feuille :
+      il approche le quantile <em>conditionnel</em> ${I('F_{Y|X}^{-1}(q)')}.
+    </p>
+  </div>
 
   <div class="box box-sky">
     <div class="box-title">Intuition du rang conforme : demain est « un jour de calibration comme les autres »</div>
@@ -272,6 +390,36 @@ export const pdf05 = wrapDoc(
     </p>
   </div>
 
+  <div class="box box-sky" style="break-inside:auto;">
+    <div class="box-title">Lemme 3 (uniformité du rang) et borne supérieure de la couverture — Preuves</div>
+    <p>
+      <strong>Pourquoi un modèle entraîné à part.</strong> Si ${I('\\hat{f}')} a été ajusté sur d’autres données, ${I('E_i = Y_i - \\hat{f}(X_i)')} est la même fonction fixe appliquée à
+      chaque couple ; l’échangeabilité des couples passe donc aux résidus. Si au contraire ${I('\\hat{f}')} avait vu les jours de calibration, leurs résidus seraient
+      artificiellement petits (sur-apprentissage) et ne ressembleraient plus à celui de demain : la garantie tomberait.
+    </p>
+    <p>
+      <strong>Lemme 3.</strong> Si ${I('(E_1, \\dots, E_{n+1})')} est échangeable et sans ex-æquo (presque sûrement), le rang ${I('\\rho')} de ${I('E_{n+1}')} est uniforme sur ${I('\\{1, \\dots, n+1\\}')}.
+      <em>Preuve.</em> Notons ${I('\\rho_j')} le rang de ${I('E_j')}. Échanger les indices ${I('j')} et ${I('n+1')} ne change pas la loi du vecteur, donc
+      ${I('\\mathbb{P}(\\rho_{n+1} = r) = \\mathbb{P}(\\rho_j = r)')} pour tous ${I('j, r')}. Sans ex-æquo, exactement un indice a le rang ${I('r')} :
+      ${I('\\sum_{j=1}^{n+1} \\mathbb{P}(\\rho_j = r) = 1')}. Les ${I('n+1')} termes étant égaux, chacun vaut ${I('1/(n+1)')}. ${I('\\square')}
+    </p>
+    <p>
+      <strong>Proposition 4 (encadrement exact).</strong> Sans ex-æquo et avec ${I('k \\le n')} :
+    </p>
+    ${D(`1 - \\alpha \\;\\le\\; \\mathbb{P}\\big(E_{n+1} \\le E_{(k)}\\big) \\;=\\; \\frac{k}{n+1} \\;<\\; \\frac{(1-\\alpha)(n+1) + 1}{n+1} \\;=\\; 1 - \\alpha + \\frac{1}{n+1}.`)}
+    <p>
+      <em>Preuve.</em> L’événement équivaut à ${I('\\rho \\le k')} (au plus ${I('k-1')} résidus de calibration sont sous ${I('E_{n+1}')}), de probabilité ${I('k/(n+1)')} par le Lemme 3 ;
+      puis ${I('(1-\\alpha)(n+1) \\le k < (1-\\alpha)(n+1) + 1')} par définition de la partie entière supérieure. ${I('\\square')}
+      La méthode n’est donc pas seulement sûre : elle est aussi <strong>presque exacte</strong>, elle ne sur-couvre pas de plus de ${I('1/(n+1)')}.
+      Avec des ex-æquo, l’égalité devient « ${I('\\ge')} » (les ex-æquo ne peuvent qu’ajouter des cas favorables).
+    </p>
+    <p style="margin-bottom:0;">
+      <strong>Contrôle numérique (notebook) :</strong> ${I('n = 100')}, ${I('1 - \\alpha = q^* = 0.8434')}, ${I('k = \\lceil 0.8434 \\times 101 \\rceil = \\lceil 85.18 \\rceil = 86')} ;
+      couverture théorique ${I('86/101 = 0.8515')}, comprise entre ${I('0.8434')} et ${I('0.8434 + 1/101 = 0.8533')}. L’écart entre ces 85 % et les 97 % observés en test vient de l’arrondi
+      supérieur de la réserve et de la variabilité d’un échantillon de 100 jours.
+    </p>
+  </div>
+
   <p>
     <strong>Résultats du notebook</strong> (400 jours synthétiques : 200 d’entraînement, ${I('n = 100')} de calibration, 100 de test ;
     ${I('k = \\lceil 0.8434 \\times 101 \\rceil = 86')}, marge ${I('\\hat{Q} = +0.71')}, réserves arrondies à l’entier supérieur) :
@@ -296,6 +444,13 @@ export const pdf05 = wrapDoc(
       <li>Conforme : ajouter le ${I('k')}-ième plus petit résidu de calibration, ${I('k = \\lceil (1-\\alpha)(n+1) \\rceil \\le n')}, garantit ${I('\\ge 1 - \\alpha')} de couverture <strong>en moyenne</strong>, quelle que soit la loi.</li>
       <li>La garantie est marginale (pas jour par jour) et suppose des jours échangeables : une dérive saisonnière la casse.</li>
     </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">Pourquoi c’est utile sur le terrain</div>
+    <p style="margin-bottom:0;">La pinball loss fait apprendre directement « combien d’absents ne seront dépassés que dans 15,7 % des cas »,
+      et la calibration conforme <em>certifie</em> cette promesse sur des données récentes, sans supposer de loi normale. En pratique, on recalibre ${I('\\hat{Q}')} chaque semaine
+      sur les derniers jours (une simple statistique d’ordre, aucun ré-entraînement) pour suivre la saison, ce qui préserve l’hypothèse d’échangeabilité au plus près.</p>
   </div>
 
   <h2><span class="num-tag">6.</span> Unicité Axiomatique de SHAP, Boucle Fermée DS #6 → DS #1 et Code Python</h2>
@@ -376,12 +531,49 @@ export const pdf05 = wrapDoc(
     </p>
   </div>
 
+  <div class="box box-sky" style="break-inside:auto;">
+    <div class="box-title">Théorème 5 (unicité de Shapley) — Esquisse de preuve par les jeux d’unanimité</div>
+    <p>
+      Un « jeu » est une fonction ${I('v')} sur les coalitions ${I('S \\subseteq F')} avec ${I('v(\\emptyset)')} fixé ; on travaille avec ${I('w(S) = v(S) - v(\\emptyset)')}, nul en ${I('\\emptyset')}.
+      Ces jeux forment un espace vectoriel de dimension ${I('2^p - 1')}. Pour ${I('T \\ne \\emptyset')}, le <strong>jeu d’unanimité</strong> ${I('u_T(S) = 1')} si ${I('T \\subseteq S')}, 0 sinon.
+    </p>
+    <ol>
+      <li><strong>Les ${I('u_T')} forment une base.</strong> Ils sont ${I('2^p - 1')} ; on montre par récurrence sur ${I('|S|')} que tout ${I('w')} s’écrit
+        ${I('w = \\sum_T c_T u_T')} avec ${I('c_T = \\sum_{R \\subseteq T} (-1)^{|T| - |R|} w(R)')} (inversion de Möbius) : en effet ${I('\\sum_{T \\subseteq S} c_T = w(S)')}.</li>
+      <li><strong>Les axiomes fixent la valeur sur chaque ${I('c\\,u_T')}.</strong> Une variable ${I('k \\notin T')} n’apporte rien à aucune coalition (variable muette) : ${I('\\phi_k = 0')}.
+        Les variables de ${I('T')} jouent des rôles identiques (symétrie), donc reçoivent la même part ; l’efficacité impose que ces parts somment à ${I('c\\,u_T(F) = c')} :
+        ${I('\\phi_k(c\\,u_T) = c/|T|')} pour ${I('k \\in T')}.</li>
+      <li><strong>L’additivité étend à tout jeu.</strong> ${I('\\phi_k(w) = \\sum_T \\phi_k(c_T u_T) = \\sum_{T \\ni k} c_T / |T|')} : il n’y a qu’un choix possible. Il reste à vérifier que la formule
+        combinatoire satisfait les quatre axiomes (c’est direct, l’efficacité étant prouvée ci-dessous) ; elle est donc <em>la</em> solution. ${I('\\square')}</li>
+    </ol>
+    <p>
+      <strong>Efficacité par télescopage.</strong> Pour un ordre ${I('\\pi = (k_1, \\dots, k_p)')} des variables, les gains d’arrivée sont
+      ${I('v(\\{k_1\\}) - v(\\emptyset),\\ v(\\{k_1,k_2\\}) - v(\\{k_1\\}),\\ \\dots')} ; leur somme se télescope en ${I('v(F) - v(\\emptyset)')}. La moyenne sur les ${I('p!')} ordres
+      conserve cette somme : ${I('\\sum_k \\phi_k = v_x(F) - v_x(\\emptyset) = \\hat{f}(x) - \\phi_0')}.
+    </p>
+    <p style="margin-bottom:0;">
+      <strong>Exemple exact avec interaction (modèle de l’application MathLab).</strong> ${I('f(g, m, a) = 2 + 0.45\\,g + 2.2\\,m^2 + 0.55\\,a + 0.08\\,g\\,m')}, variables
+      indépendantes uniformes sur ${I('[0,10] \\times [0,1] \\times [0,5]')}, jour ${I('x = (8.5;\\ 0.9;\\ 4.2)')}. Base ${I('\\phi_0 = 2 + 2.25 + 2.2/3 + 1.375 + 0.2 = 6.558')}.
+      Termes additifs : grippe ${I('0.45 \\times 3.5 = 1.575')}, météo ${I('2.2 \\times (0.81 - 1/3) = 1.049')}, fatigue ${I('0.55 \\times 1.7 = 0.935')}.
+      Interaction ${I('0.08\\,g\\,m')} : ${I('v(\\emptyset) = 0.2')}, ${I('v(g) = 0.34')}, ${I('v(m) = 0.36')}, ${I('v(g,m) = 0.612')}, d’où
+      ${I('\\phi_g = \\tfrac12(0.14 + 0.252) = 0.196')} et ${I('\\phi_m = \\tfrac12(0.16 + 0.272) = 0.216')}. Totaux : ${I('\\phi_g = 1.771')}, ${I('\\phi_m = 1.265')}, ${I('\\phi_a = 0.935')},
+      et ${I('6.558 + 1.771 + 1.265 + 0.935 = 10.529 = f(x)')}. L’interaction (0,412) est partagée entre les deux variables qui la créent, jamais attribuée à la fatigue.
+    </p>
+  </div>
+
   <div class="box box-slate">
     <div class="box-title">À retenir</div>
     <ul style="margin-bottom:0;">
       <li>Valeur de Shapley = gain moyen apporté par une variable sur tous les ordres d’arrivée ; les poids combinatoires sont des probabilités.</li>
       <li>Efficacité : base + contributions = prédiction, exactement (calcul exact sur les ${I('2^p')} coalitions, ou TreeSHAP en temps polynomial sur les arbres).</li>
     </ul>
+  </div>
+
+  <div class="box box-emerald">
+    <div class="box-title">Pourquoi c’est utile sur le terrain</div>
+    <p style="margin-bottom:0;">Un responsable d’exploitation n’acceptera pas « le modèle dit 11 » sans explication. La décomposition SHAP
+      répond : « 7,2 absents en temps normal, +1,2 à cause de la grippe, +0,9 pour la neige, +0,7 pour la fatigue du roulement ». Le dernier terme renvoie directement
+      à DS #1 : alléger les enchaînements tardif → matin réduit mécaniquement la réserve nécessaire, et la boucle DS #6 → DS #1 devient un levier de pilotage.</p>
   </div>
 
   <div class="algo">

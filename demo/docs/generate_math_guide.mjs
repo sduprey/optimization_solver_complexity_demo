@@ -344,6 +344,53 @@ function svgWearAndKelley() {
   </svg>`;
 }
 
+// ---------- FIGURE 5: Secant chords of the concave revenue of A, exact at lot multiples ----------
+function svgChords() {
+  const W = 680;
+  const H = 210;
+  const pad = { l: 58, r: 24, t: 16, b: 34 };
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+  const q0 = 100, q1 = 200, yLo = 5600, yHi = 8300;
+  const Rf = (q) => (80 - 0.2 * q) * q; // revenue minus variable cost of product A
+  const sx = (q) => pad.l + ((q - q0) / (q1 - q0)) * iw;
+  const sy = (v) => pad.t + ((yHi - v) / (yHi - yLo)) * ih;
+  const curve = Array.from({ length: 81 }, (_, i) => {
+    const q = q0 + (i / 80) * (q1 - q0);
+    return `${i === 0 ? 'M' : 'L'} ${sx(q).toFixed(1)} ${sy(Rf(q)).toFixed(1)}`;
+  }).join(' ');
+  const knots = [100, 120, 140, 160, 180, 200];
+  const chords = knots.slice(0, -1).map((qa) => {
+    const qb = qa + 20;
+    const slope = (Rf(qb) - Rf(qa)) / 20;
+    const line = (q) => Rf(qa) + slope * (q - qa);
+    return `<line x1="${sx(q0).toFixed(1)}" y1="${sy(line(q0)).toFixed(1)}" x2="${sx(q1).toFixed(1)}" y2="${sy(line(q1)).toFixed(1)}"
+            stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="4 3" />`;
+  }).join('');
+  const envelope = knots.map((q, i) => `${i === 0 ? 'M' : 'L'} ${sx(q).toFixed(1)} ${sy(Rf(q)).toFixed(1)}`).join(' ');
+  const dots = knots.map((q) => `<circle cx="${sx(q).toFixed(1)}" cy="${sy(Rf(q)).toFixed(1)}" r="3.6" fill="#059669" stroke="#fff" stroke-width="1" />`).join('');
+  return `
+  <svg viewBox="0 0 ${W} ${H}" class="fig-svg" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="chordClip"><rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" /></clipPath></defs>
+    ${[6000, 6500, 7000, 7500, 8000].map((v) => `
+      <line x1="${pad.l}" y1="${sy(v).toFixed(1)}" x2="${W - pad.r}" y2="${sy(v).toFixed(1)}" stroke="#f1f5f9" />
+      <text x="${pad.l - 7}" y="${(sy(v) + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9" font-family="JetBrains Mono, monospace">€${v.toLocaleString('en-US')}</text>`).join('')}
+    <g clip-path="url(#chordClip)">${chords}</g>
+    <path d="${curve}" fill="none" stroke="#ea580c" stroke-width="2.2" />
+    <path d="${envelope}" fill="none" stroke="#059669" stroke-width="1.6" />
+    ${dots}
+    <line x1="${sx(150).toFixed(1)}" y1="${sy(7500).toFixed(1)}" x2="${sx(150).toFixed(1)}" y2="${sy(7480).toFixed(1)}" stroke="#e11d48" stroke-width="2" />
+    <text x="${(sx(150) + 6).toFixed(1)}" y="${(sy(7490) + 14).toFixed(1)}" fill="#be123c" font-size="8.5" font-weight="700" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono, monospace">q=150: envelope 7,480 &lt; R=7,500 (never chosen: not a lot multiple)</text>
+    <text x="${sx(104).toFixed(1)}" y="${(pad.t + 12).toFixed(1)}" fill="#c2410c" font-size="9" font-weight="700" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono, monospace">R_A(q) = (80 − 0.2q)q</text>
+    <text x="${sx(104).toFixed(1)}" y="${(pad.t + 24).toFixed(1)}" fill="#047857" font-size="9" font-weight="700" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono, monospace">min of chords = interpolation (exact at green lots)</text>
+    <text x="${sx(104).toFixed(1)}" y="${(pad.t + 36).toFixed(1)}" fill="#64748b" font-size="9" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-family="JetBrains Mono, monospace">dashed: chord lines extended (above R outside their lot interval)</text>
+    <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.2" />
+    <line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#334155" stroke-width="1.2" />
+    ${knots.map((q) => `<text x="${sx(q).toFixed(1)}" y="${H - pad.b + 14}" text-anchor="middle" fill="#64748b" font-size="9" font-family="JetBrains Mono, monospace">${q}</text>`).join('')}
+    <text x="${(pad.l + iw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="600" font-family="Inter, sans-serif">Quantity of A (q_A), lots of L_A = 20 units</text>
+  </svg>`;
+}
+
 // ---------- FIGURE 4: Branch-and-Bound Tree for MIP ----------
 function svgBranchAndBound() {
   return `
@@ -433,6 +480,34 @@ const html = `<!doctype html>
     }
     .remember b { color: #0369a1; }
     .intuition { color: #334155; font-style: italic; }
+    .thm {
+      margin: 9px 0 4px 0;
+      padding: 7px 11px;
+      border: 1px solid #cbd5e1;
+      border-left: 3px solid #475569;
+      border-radius: 6px;
+      background: #f8fafc;
+      break-inside: avoid;
+    }
+    .thm-title { font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+    .proof {
+      margin: 3px 0 9px 0;
+      padding: 2px 0 2px 11px;
+      border-left: 2px solid #e2e8f0;
+      font-size: 9pt;
+    }
+    .proof-title { font-weight: 700; font-style: italic; color: #334155; }
+    .proof .qed { float: right; color: #64748b; }
+    .why {
+      margin: 8px 0 6px 0;
+      padding: 6px 10px;
+      border-left: 3px solid #059669;
+      background: #ecfdf5;
+      font-size: 8.8pt;
+      break-inside: avoid;
+    }
+    .why b { color: #047857; }
+    h3, h4 { break-after: avoid; page-break-after: avoid; }
 
     /* Cover Banner */
     .cover-header {
@@ -484,7 +559,7 @@ const html = `<!doctype html>
       font-size: 12.6pt;
       font-weight: 800;
       color: #0f172a;
-      margin: 8px 0 6px 0;
+      margin: 20px 0 6px 0;
       padding-bottom: 4px;
       border-bottom: 2px solid #0284c7;
       display: flex;
@@ -769,10 +844,61 @@ const html = `<!doctype html>
     </div>
   </div>
 
+  <h3>Mathematical Toolkit Used Throughout the Guide</h3>
+  <p class="intuition">
+    Every guarantee in this guide (&ldquo;this is the global optimum&rdquo;, &ldquo;this bound is valid&rdquo;, &ldquo;this reformulation is exact&rdquo;) rests on four definitions and three short lemmas.
+    We state them once here, prove them, and reuse them in every section.
+  </p>
+  <div class="thm"><div class="thm-title">Definition 1 — Convex set, convex and concave function</div>
+    A set ${I('S \\subseteq \\mathbb{R}^n')} is <em>convex</em> if ${I('x, y \\in S')} and ${I('\\theta \\in [0,1]')} imply ${I('\\theta x + (1-\\theta) y \\in S')}: the whole segment stays inside.
+    A function ${I('g')} on a convex set is <em>convex</em> if ${I('g(\\theta x + (1-\\theta)y) \\le \\theta g(x) + (1-\\theta) g(y)')} (the chord lies above the graph), and <em>strictly convex</em> if the inequality is strict for ${I('x \\ne y')}, ${I('\\theta \\in (0,1)')}.
+    ${I('f')} is (strictly) <em>concave</em> if ${I('-f')} is (strictly) convex.
+  </div>
+  <div class="thm"><div class="thm-title">Definition 2 — Polyhedron, polytope, vertex</div>
+    A <em>polyhedron</em> is a set ${I('\\mathcal{P} = \\{x \\in \\mathbb{R}^n : a_i^\\top x \\le b_i,\\ i = 1, \\dots, p\\}')}, an intersection of finitely many half-spaces; it is convex.
+    A bounded polyhedron is a <em>polytope</em>. A point ${I('v \\in \\mathcal{P}')} is a <em>vertex</em> if the constraints active at ${I('v')} (those with ${I('a_i^\\top v = b_i')}) contain ${I('n')} linearly independent vectors ${I('a_i')}.
+    Equivalently, ${I('v')} is then the unique solution of those ${I('n')} equations.
+  </div>
+  <div class="thm"><div class="thm-title">Definition 3 — Optimization problem, optimal value</div>
+    A problem ${I('(\\Pi): \\max\\{ f(x) : x \\in X \\}')} has <em>feasible set</em> ${I('X')} and <em>optimal value</em> ${I('\\text{OPT}(\\Pi) = \\sup_{x \\in X} f(x)')}.
+    A <em>global</em> optimum ${I('x^*')} satisfies ${I('f(x^*) \\ge f(x)')} for all ${I('x \\in X')}; a <em>local</em> optimum only does so in a neighbourhood of ${I('x^*')}.
+  </div>
+  <div class="thm"><div class="thm-title">Definition 4 — Relaxation</div>
+    ${I('(\\Pi\'): \\max\\{ f\'(x) : x \\in X\' \\}')} is a <em>relaxation</em> of ${I('(\\Pi)')} if ${I('X \\subseteq X\'')} and ${I('f\'(x) \\ge f(x)')} for every ${I('x \\in X')}.
+    In words: the relaxation allows at least every plan of the original problem, and never values one of them lower.
+  </div>
+  <div class="thm"><div class="thm-title">Lemma 1 — A relaxation gives an upper bound</div>
+    If ${I('(\\Pi\')')} is a relaxation of ${I('(\\Pi)')}, then ${I('\\text{OPT}(\\Pi\') \\ge \\text{OPT}(\\Pi)')}.
+    Moreover, if an optimal solution ${I('x\'')} of ${I('(\\Pi\')')} lies in ${I('X')} and ${I('f(x\') = f\'(x\')')}, then ${I('x\'')} is optimal for ${I('(\\Pi)')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    For any ${I('x \\in X')}: ${I('x \\in X\'')}, so ${I('f(x) \\le f\'(x) \\le \\text{OPT}(\\Pi\')')}. Taking the supremum over ${I('x \\in X')} gives the first claim.
+    For the second, ${I('f(x\') = f\'(x\') = \\text{OPT}(\\Pi\') \\ge \\text{OPT}(\\Pi) \\ge f(x\')')}, where the last inequality holds because ${I('x\' \\in X')}. All terms are therefore equal, so ${I('x\'')} attains ${I('\\text{OPT}(\\Pi)')}. <span class="qed">∎</span>
+  </div>
+  <div class="thm"><div class="thm-title">Lemma 2 — Tangent inequality</div>
+    If ${I('g')} is convex and differentiable on an interval ${I('I')}, then for all ${I('x, y \\in I')}: ${I('g(y) \\ge g(x) + g\'(x)(y - x)')}. Every tangent line lies below the graph.
+    If ${I('f')} is concave, the inequality is reversed: every tangent lies above the graph.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    For ${I('t \\in (0,1]')}, convexity applied to ${I('x + t(y-x) = (1-t)x + t y')} gives ${I('g(x + t(y-x)) \\le (1-t) g(x) + t g(y)')}.
+    Subtract ${I('g(x)')} and divide by ${I('t > 0')}: ${I('\\frac{g(x + t(y-x)) - g(x)}{t} \\le g(y) - g(x)')}.
+    As ${I('t \\to 0^+')}, the left side tends to the directional derivative ${I('g\'(x)(y-x)')}, which gives the claim. For concave ${I('f')}, apply this to ${I('g = -f')}. <span class="qed">∎</span>
+  </div>
+  <div class="thm"><div class="thm-title">Lemma 3 — Second-derivative test</div>
+    Let ${I('g')} be continuous on an interval ${I('I')} and twice differentiable on its interior, with ${I('g\'\' \\ge 0')} there. Then ${I('g')} is convex on ${I('I')}. If ${I('g\'\' > 0')} on the interior, ${I('g')} is strictly convex.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    ${I('g\'\' \\ge 0')} means ${I('g\'')} is nondecreasing. Take ${I('x < y')} in ${I('I')}, ${I('\\theta \\in (0,1)')} and ${I('z = (1-\\theta) x + \\theta y')}, so that ${I('z - x = \\theta (y - x)')} and ${I('y - z = (1-\\theta)(y-x)')}.
+    By the mean value theorem there are ${I('\\xi_1 \\in (x,z)')} and ${I('\\xi_2 \\in (z,y)')} with ${I('g(z) - g(x) = g\'(\\xi_1)(z-x)')} and ${I('g(y) - g(z) = g\'(\\xi_2)(y - z)')}.
+    Since ${I('\\xi_1 < \\xi_2')}, we have ${I('g\'(\\xi_1) \\le g\'(\\xi_2)')}, hence ${I('\\frac{g(z)-g(x)}{\\theta} \\le \\frac{g(y)-g(z)}{1-\\theta}')}.
+    Multiplying out gives ${I('(1-\\theta)(g(z) - g(x)) \\le \\theta (g(y) - g(z))')}, that is ${I('g(z) \\le (1-\\theta) g(x) + \\theta g(y)')}. With ${I('g\'\' > 0')} the derivative is strictly increasing and every inequality is strict. <span class="qed">∎</span>
+  </div>
+  <div class="why"><b>Why it matters for the factory:</b> Lemma 3 shows that the revenue ${I('R_j(q) = (a_j - c_j - b_j q) q')} is strictly concave (${I('R_j\'\' = -2 b_j < 0')}) and that the machine cost ${I('g_m(h) = \\alpha_m h^{3/2}')} is strictly convex (${I('g_m\'\' = \\tfrac34 \\alpha_m h^{-1/2} > 0')}).
+    Lemma 2 makes every Kelley tangent a valid under-estimator, and Lemma 1 turns every relaxation into a certified bound. For example, the Stage-3 NLP value of €7,553.96 bounds the best real profit, €4,006.17, from above.</div>
+
   <div class="remember"><b>What to remember:</b> judge every model by the real profit of the plan it proposes, never by the profit it promises.</div>
 
   <!-- SECTION 2 -->
-  <div class="page-break"></div>
   <h2><span class="sec-num">02</span> Stage 1: Linear Programming (LP) &amp; The Simplex Algorithm</h2>
   <p>
     Our first approximation assumes constant catalog prices ${I('a_j')} and flat hourly machine costs ${I('\\kappa_m')}.
@@ -805,6 +931,42 @@ const html = `<!doctype html>
     is <strong>guaranteed to be attained at a vertex</strong> where at least ${I('n=3')} linearly independent inequalities hold with equality.
   </p>
 
+  <p class="intuition">
+    Intuition: a linear objective is a constant &ldquo;tilt&rdquo;. Moving along any segment changes it at a constant rate, so either the move helps all the way to the boundary or it never helps.
+    Sliding as far as possible therefore always lands on a corner.
+  </p>
+  <div class="thm"><div class="thm-title">Lemma 4 — A linear function is maximized at one of the points it averages</div>
+    If ${I('x = \\sum_{i=1}^k \\theta_i v_i')} with ${I('\\theta_i \\ge 0')} and ${I('\\sum_i \\theta_i = 1')}, then ${I('c^\\top x \\le \\max_i c^\\top v_i')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    ${I('c^\\top x = \\sum_i \\theta_i\\, c^\\top v_i \\le \\sum_i \\theta_i \\max_\\ell c^\\top v_\\ell = \\max_\\ell c^\\top v_\\ell')}, because the weights are nonnegative and sum to 1. <span class="qed">∎</span>
+  </div>
+  <div class="thm"><div class="thm-title">Theorem 1 — Fundamental theorem of LP (vertex optimality)</div>
+    Let ${I('\\mathcal{P} = \\{x : a_i^\\top x \\le b_i\\}')} be a nonempty polytope in ${I('\\mathbb{R}^n')}. Then ${I('\\max_{x \\in \\mathcal{P}} c^\\top x')} is attained at a vertex of ${I('\\mathcal{P}')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    A continuous function on a nonempty compact set attains its maximum, so an optimal set exists. Among all optimal points, pick ${I('x^*')} whose active set ${I('I(x^*) = \\{i : a_i^\\top x^* = b_i\\}')} has maximal rank ${I('r')}.
+    Suppose ${I('r < n')}. Then there is a direction ${I('d \\ne 0')} with ${I('a_i^\\top d = 0')} for all ${I('i \\in I(x^*)')}.
+    Inactive constraints have slack ${I('b_i - a_i^\\top x^* > 0')}, so ${I('x^* \\pm t d \\in \\mathcal{P}')} for small ${I('t > 0')}.
+    Optimality of ${I('x^*')} in both directions gives ${I('c^\\top d \\le 0')} and ${I('-c^\\top d \\le 0')}, so ${I('c^\\top d = 0')}: the whole line ${I('x^* + t d')} has the same objective value.
+    Because ${I('\\mathcal{P}')} is bounded, that line leaves ${I('\\mathcal{P}')}. Let ${I('t^* > 0')} be the largest step (in direction ${I('d')} or ${I('-d')}) that keeps ${I('x^* + t^* d')} feasible.
+    At that step some previously inactive constraint ${I('k')} becomes active, with ${I('a_k^\\top d \\ne 0')}, so ${I('a_k')} is not a combination of the rows in ${I('I(x^*)')}, which are all orthogonal to ${I('d')}.
+    The new point is still optimal and its active rank is ${I('r + 1')}, contradicting the maximality of ${I('r')}. Hence ${I('r = n')} and ${I('x^*')} is a vertex. <span class="qed">∎</span>
+  </div>
+  <p>
+    <strong>Corollary (convex-combination view).</strong> Every point of a polytope is a convex combination of its vertices (Minkowski&rsquo;s theorem), so Lemma 4 gives the same conclusion: no point can beat the best vertex.
+    Theorem 1 proves this directly, without Minkowski&rsquo;s theorem.
+  </p>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — All 10 Vertices of the Factory Polytope</div>
+    Enumerating all ${I('\\binom{8}{3} = 56')} triples of constraints, solving each ${I('3 \\times 3')} system and keeping the feasible solutions gives exactly 10 vertices.
+    Their LP values ${I('\\tilde{c}^\\top q = 67 q_A + 46.6 q_B + 26 q_C')} are:
+    ${I('(300, 125, 0)\\!: 25{,}925')} · ${I('(200, 250, 0)\\!: 25{,}050')} · ${I('(300, 0, 66.7)\\!: 21{,}833.3')} · ${I('(300, 0, 0)\\!: 20{,}100')} ·
+    ${I('(0, 333.3, 0)\\!: 15{,}533.3')} · ${I('(0, 258.1, 129.0)\\!: 15{,}380.6')} · ${I('(100, 0, 200)\\!: 11{,}900')} · ${I('(0, 125, 200)\\!: 11{,}025')} ·
+    ${I('(0, 0, 200)\\!: 5{,}200')} · ${I('(0,0,0)\\!: 0')}.
+    By Theorem 1 the best of these, ${I('(300, 125, 0)')}, is the global LP optimum. This is exactly how the browser engine solves the LP.
+  </div>
+
   <div class="algo-box">
     <div class="algo-header">ALGORITHM 1 — PRIMAL SIMPLEX METHOD (Dantzig, 1947)</div>
     1. Convert inequalities to standard form ${I('A x = b,\\; x \\ge 0')} by adding slack variables.<br/>
@@ -816,6 +978,49 @@ const html = `<!doctype html>
     &nbsp;&nbsp;&nbsp;&nbsp;d. Compute step direction ${I('d = A_B^{-1} A_e')} and <strong>minimum ratio test</strong> ${I('\\theta^* = \\min_{i:\\, d_i > 0} (x_{B_i} / d_i)')}.<br/>
     &nbsp;&nbsp;&nbsp;&nbsp;e. Pivot leaving variable ${I('\\ell')} out of ${I('B')} and ${I('e')} into ${I('B')} <span class="cm">// move to adjacent vertex</span>
   </div>
+
+  <h3>Why the Simplex Stopping Rule Proves Optimality, and LP Duality</h3>
+  <p class="intuition">
+    Intuition: the reduced cost ${I('\\bar{c}_j')} is the profit change per unit of a non-basic variable once the basic variables adjust to keep the equations satisfied.
+    If no reduced cost is positive, no move from the current vertex can help. The dual multipliers ${I('\\pi')} are the prices of the resources that make this visible.
+  </p>
+  <div class="thm"><div class="thm-title">Theorem 2 — Reduced-cost optimality certificate</div>
+    For ${I('\\max\\{c^\\top x : Ax = b,\\ x \\ge 0\\}')}, let ${I('B')} be a basis with ${I('x_B = A_B^{-1} b \\ge 0')}, ${I('x_N = 0')}, ${I('\\pi^\\top = c_B^\\top A_B^{-1}')} and ${I('\\bar{c}_N = c_N - A_N^\\top \\pi')}.
+    If ${I('\\bar{c}_N \\le 0')}, then this basic solution is optimal.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    Any feasible ${I('x')} satisfies ${I('A_B x_B + A_N x_N = b')}, so ${I('x_B = A_B^{-1} b - A_B^{-1} A_N x_N')}. Substituting:
+    ${I('c^\\top x = c_B^\\top A_B^{-1} b + (c_N^\\top - c_B^\\top A_B^{-1} A_N)\\, x_N = c_B^\\top A_B^{-1} b + \\bar{c}_N^\\top x_N')}.
+    Since ${I('\\bar{c}_N \\le 0')} and ${I('x_N \\ge 0')}, we get ${I('c^\\top x \\le c_B^\\top A_B^{-1} b')}, which is the value of the basic solution. <span class="qed">∎</span>
+  </div>
+  <p>
+    For the factory LP, ${I('\\max\\{\\tilde{c}^\\top q : T q \\le H,\\ q \\le D,\\ q \\ge 0\\}')}, attach prices ${I('\\lambda_m \\ge 0')} to machine hours and ${I('\\mu_j \\ge 0')} to market caps. The <strong>dual LP</strong> is
+  </p>
+  ${D('(\\mathrm{D}):\\quad \\min_{\\lambda, \\mu \\ge 0}\\; \\sum_m H_m \\lambda_m + \\sum_j D_j \\mu_j \\quad \\text{s.t.} \\quad \\sum_m t_{jm} \\lambda_m + \\mu_j \\ge \\tilde{c}_j \\quad (\\forall j).')}
+  <p>
+    Read it as: an outside buyer offers to rent all our hours and market rights. The prices must be at least as attractive as making each product (the constraint), and the buyer wants to pay as little as possible (the objective).
+  </p>
+  <div class="thm"><div class="thm-title">Theorem 3 — Weak and strong duality, complementary slackness</div>
+    (i) <em>Weak duality:</em> for any primal-feasible ${I('q')} and dual-feasible ${I('(\\lambda, \\mu)')}: ${I('\\tilde{c}^\\top q \\le H^\\top \\lambda + D^\\top \\mu')}.
+    (ii) <em>Strong duality:</em> if the primal has an optimum, so does the dual, and the two optimal values are equal. This holds for every LP, and the proof below is general.
+    (iii) <em>Complementary slackness:</em> feasible ${I('q')} and ${I('(\\lambda,\\mu)')} are both optimal if and only if
+    ${I('\\lambda_m (H_m - \\sum_j t_{jm} q_j) = 0')}, ${I('\\mu_j (D_j - q_j) = 0')} and ${I('q_j (\\sum_m t_{jm}\\lambda_m + \\mu_j - \\tilde{c}_j) = 0')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    (i) Using ${I('q \\ge 0')} and dual feasibility, then ${I('\\lambda, \\mu \\ge 0')} and primal feasibility:
+    ${I('\\tilde{c}^\\top q \\le \\sum_j q_j \\big(\\sum_m t_{jm}\\lambda_m + \\mu_j\\big) = \\sum_m \\lambda_m \\sum_j t_{jm} q_j + \\sum_j \\mu_j q_j \\le \\sum_m \\lambda_m H_m + \\sum_j \\mu_j D_j')}.
+    (ii) Write the LP in standard form with slack variables. Find a feasible basis (here the slack basis, since ${I('q = 0')} is feasible; in general via a phase-1 LP). Then run the simplex method with Bland&rsquo;s anti-cycling rule, which terminates (Bland, 1977) at a basis with ${I('\\bar{c}_N \\le 0')}.
+    For slack columns, ${I('\\bar{c} \\le 0')} means ${I('\\pi \\ge 0')}; for structural columns it means ${I('A^\\top \\pi \\ge c')}. So ${I('\\pi')} is dual-feasible, and its value ${I('b^\\top \\pi = c_B^\\top A_B^{-1} b')} equals the primal value. By (i) both are optimal.
+    (iii) The chain in (i) is an equality exactly when each of its two &ldquo;${I('\\le')}&rdquo; steps is tight, term by term since every product is nonnegative. Those are the three conditions.
+    By (i) and (ii), equality holds if and only if both solutions are optimal. <span class="qed">∎</span>
+  </div>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — The Dual Certificate of the Factory LP</div>
+    Gurobi&rsquo;s duals are ${I('\\lambda_{M_1} = 58.25')}, ${I('\\lambda_{M_2} = 0')}, ${I('\\mu_A = 8.75')}, ${I('\\mu_B = \\mu_C = 0')}.
+    Dual feasibility: A ${I('1 \\cdot 58.25 + 0.5 \\cdot 0 + 8.75 = 67 \\ge 67')} (tight), B ${I('0.8 \\cdot 58.25 = 46.6 \\ge 46.6')} (tight), C ${I('1.5 \\cdot 58.25 = 87.4 \\ge 26')} (slack, so ${I('q_C = 0')} by complementary slackness).
+    Dual value: ${I('400 \\cdot 58.25 + 300 \\cdot 8.75 = 23{,}300 + 2{,}625 = 25{,}925')}, exactly the primal value. This proves optimality with no enumeration at all.
+  </div>
+  <div class="why"><b>Why it matters for the factory:</b> the LP values an hour of ${I('M_1')} at €58.25 and an extra unit of A&rsquo;s market at €8.75. Both prices are illusions, because they ignore the price drop and the convex wear. The certificate proves the LP solved <em>its</em> model perfectly. The loss comes from the model, not from the solver.</div>
 
   <p>
     <strong>Complexity &amp; Modern Solvers:</strong> Although worst-case Simplex can visit exponentially many vertices on pathological polytopes (Klee–Minty cube),
@@ -835,7 +1040,6 @@ const html = `<!doctype html>
   <div class="remember"><b>What to remember:</b> a linear objective always ends on a corner of the feasible polytope. That is exactly why the LP saturates demand.</div>
 
   <!-- SECTION 3 -->
-  <div class="page-break"></div>
   <h2><span class="sec-num">03</span> Stage 2: Quadratic Programming (QP) &amp; KKT Optimality</h2>
   <p>
     Intuition: selling one more unit lowers the price of <em>every</em> unit sold, so past some volume extra sales destroy value. To capture this, we introduce price elasticity ${I('p_j(q_j) = a_j - b_j q_j')}. Revenue becomes quadratic:
@@ -871,6 +1075,47 @@ const html = `<!doctype html>
     At this volume A sells for ${I('120 - 0.2 \\cdot 167.5 = 86.5')} € instead of the 60 € the LP plan causes.
   </div>
 
+  <div class="thm"><div class="thm-title">Theorem 4 — KKT conditions for a concave objective with linear constraints</div>
+    Let ${I('f')} be concave and differentiable, and ${I('\\mathcal{P} = \\{x : a_i^\\top x \\le b_i,\\ i = 1..p\\}')}. A point ${I('x^* \\in \\mathcal{P}')} is a global maximizer of ${I('f')} over ${I('\\mathcal{P}')}
+    <strong>if and only if</strong> there are multipliers ${I('\\lambda_i \\ge 0')} with ${I('\\nabla f(x^*) = \\sum_i \\lambda_i a_i')} and ${I('\\lambda_i (a_i^\\top x^* - b_i) = 0')} for all ${I('i')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    <em>Necessity.</em> Let ${I('I')} be the set of active constraints at ${I('x^*')}, and let ${I('d')} satisfy ${I('a_i^\\top d \\le 0')} for all ${I('i \\in I')}.
+    Inactive constraints have positive slack, so ${I('x^* + t d \\in \\mathcal{P}')} for small ${I('t > 0')}. Optimality gives ${I('f(x^* + t d) \\le f(x^*)')}. Dividing by ${I('t')} and letting ${I('t \\to 0^+')} gives ${I('\\nabla f(x^*)^\\top d \\le 0')}.
+    Hence the LP ${I('\\max\\{\\nabla f(x^*)^\\top d : a_i^\\top d \\le 0,\\ i \\in I\\}')} is feasible (${I('d = 0')}) with optimal value ${I('0')}.
+    By strong duality (Theorem 3), its dual ${I('\\min\\{0 : \\sum_{i \\in I} \\lambda_i a_i = \\nabla f(x^*),\\ \\lambda \\ge 0\\}')} is feasible. This is Farkas&rsquo; lemma.
+    Set ${I('\\lambda_i = 0')} for ${I('i \\notin I')}; complementarity then holds by construction.
+    Linearity of the constraints was used once: the feasible directions are <em>exactly</em> the cone ${I('\\{d : a_i^\\top d \\le 0,\\ i \\in I\\}')}. That is why no constraint qualification is needed.
+    <br/><em>Sufficiency.</em> For any ${I('x \\in \\mathcal{P}')}, the concave form of Lemma 2 gives
+    ${I('f(x) \\le f(x^*) + \\nabla f(x^*)^\\top (x - x^*) = f(x^*) + \\sum_i \\lambda_i (a_i^\\top x - a_i^\\top x^*)')}.
+    By complementarity, ${I('\\lambda_i a_i^\\top x^* = \\lambda_i b_i')}, so the sum equals ${I('\\sum_i \\lambda_i (a_i^\\top x - b_i) \\le 0')} because ${I('\\lambda_i \\ge 0')} and ${I('a_i^\\top x \\le b_i')}. Hence ${I('f(x) \\le f(x^*)')}. <span class="qed">∎</span>
+  </div>
+  <p>
+    <strong>Deriving the clipped formula.</strong> Apply Theorem 4 to the QP with multipliers ${I('\\lambda_m')} (machines), ${I('\\mu_j^+')} (for ${I('q_j \\le D_j')}) and ${I('\\mu_j^-')} (for ${I('-q_j \\le 0')}).
+    Stationarity in ${I('q_j')} reads ${I('a_j - c_j - 2 b_j q_j - \\sum_m (\\kappa_m + \\lambda_m) t_{jm} = \\mu_j^+ - \\mu_j^-')}. There are three cases.
+    If ${I('0 < q_j < D_j')}, both ${I('\\mu')} vanish and ${I('q_j = \\big(a_j - c_j - \\sum_m (\\kappa_m + \\lambda_m) t_{jm}\\big)/(2 b_j)')}.
+    If ${I('q_j = 0')}, then ${I('\\mu_j^+ = 0')} and ${I('\\mu_j^- \\ge 0')}, so that ratio is ${I('\\le 0')}.
+    If ${I('q_j = D_j')}, the ratio is ${I('\\ge D_j')}. In all cases ${I('q_j = \\operatorname{clip}_{[0, D_j]}(\\cdot)')}.
+  </p>
+  <div class="thm"><div class="thm-title">Theorem 5 — Strict concavity implies a unique optimum</div>
+    If ${I('f')} is strictly concave on a convex set ${I('X')}, then ${I('f')} has at most one maximizer on ${I('X')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    Suppose ${I('x \\ne y')} are both maximizers with value ${I('v')}. The midpoint ${I('m = \\tfrac12(x+y)')} lies in ${I('X')} by convexity, and strict concavity gives ${I('f(m) > \\tfrac12 f(x) + \\tfrac12 f(y) = v')}, contradicting the maximality of ${I('v')}. <span class="qed">∎</span>
+  </div>
+  <p>
+    The QP objective is strictly concave: along any segment ${I('x + t d')} with ${I('d \\ne 0')}, ${I('\\varphi(t) = f_{\\text{QP}}(x + t d)')} has ${I('\\varphi\'\'(t) = -2 \\sum_j b_j d_j^2 < 0')}, and Lemma 3 applies.
+    Because ${I('f_{\\text{QP}}')} is quadratic and its gradient vanishes at ${I('q^*')}, its Taylor expansion at ${I('q^*')} is <em>exact</em>:
+  </p>
+  ${D('f_{\\text{QP}}(q) = f_{\\text{QP}}(q^*) - \\sum_j b_j (q_j - q_j^*)^2.')}
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — How Much the QP Model Dislikes the LP Plan</div>
+    With ${I('q^* = (167.5,\\, 155.33,\\, 43.33)')} and ${I('f_{\\text{QP}}(q^*) = 9{,}793.85')}, the LP plan ${I('(300, 125, 0)')} loses
+    ${I('0.2 \\cdot 132.5^2 + 0.15 \\cdot 30.33^2 + 0.3 \\cdot 43.33^2 \\approx 3{,}511.3 + 138.0 + 563.3 = 4{,}212.6')}.
+    So ${I('f_{\\text{QP}}(300, 125, 0) = 5{,}581.25')}: once price elasticity is modelled, the LP plan is worth about 43% less.
+  </div>
+  <div class="why"><b>Why it matters for the factory:</b> Theorems 4 and 5 make the QP answer a <em>certificate</em>, not a guess. Since ${I('\\lambda = 0')} satisfies KKT, no other plan can do better under the QP model. And because of the square in the exact Taylor formula, every unit away from ${I('q^*')} costs more than the previous one.</div>
+
   <div class="figure">
     ${svgPolytopeSlice()}
     <div class="fig-caption">
@@ -891,7 +1136,6 @@ const html = `<!doctype html>
   <div class="remember"><b>What to remember:</b> maximizing a concave quadratic over a polytope is a convex QP. Its unique optimum is where marginal revenue equals marginal cost, and it can lie inside the polytope.</div>
 
   <!-- SECTION 4 -->
-  <div class="page-break"></div>
   <h2><span class="sec-num">04</span> Stage 3: Nonlinear &amp; Second-Order Cone Programming (SOCP)</h2>
   <p>
     Next, we replace linear hourly costs ${I('\\kappa_m h_m')} with the true convex wear and energy cost ${I('g_m(h_m) = \\alpha_m h_m^{3/2}')},
@@ -929,6 +1173,46 @@ const html = `<!doctype html>
     ${I('s^2 = 220 = h')} and ${I('s \\cdot z \\approx 48{,}400 = h^2')}. The cost is ${I('\\alpha_{M_1} z = (8/\\sqrt{120}) \\cdot 3{,}263.1 \\approx 2{,}383.05')} €.
     The <em>marginal</em> cost ${I('g\'(h) = \\tfrac{3}{2}\\alpha h^{1/2}')} is 12 €/h at the nominal load ${I('\\bar{H} = 120')} h, compared with 8 €/h assumed by the LP and the QP. At 400 h it reaches about 21.9 €/h.
   </div>
+
+  <h3>Convexity, Cones and Their Algebra — Full Proofs</h3>
+  <div class="thm"><div class="thm-title">Lemma 5 — ${I('g(h) = \\alpha h^{3/2}')} is strictly convex on ${I('[0, \\infty)')}, and its epigraph is convex</div>
+    For ${I('\\alpha > 0')}, ${I('g')} is strictly convex on ${I('[0,\\infty)')}, and ${I('\\operatorname{epi} g = \\{(h, z) : h \\ge 0,\\ z \\ge g(h)\\}')} is a convex set.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    ${I('g')} is continuous on ${I('[0,\\infty)')} and on ${I('(0,\\infty)')} we have ${I('g\'(h) = \\tfrac32 \\alpha h^{1/2}')} and ${I('g\'\'(h) = \\tfrac34 \\alpha h^{-1/2} > 0')}, so Lemma 3 gives strict convexity.
+    For the epigraph, take ${I('(h_1, z_1), (h_2, z_2) \\in \\operatorname{epi} g')} and ${I('\\theta \\in [0,1]')}. Then
+    ${I('g(\\theta h_1 + (1-\\theta) h_2) \\le \\theta g(h_1) + (1-\\theta) g(h_2) \\le \\theta z_1 + (1-\\theta) z_2')}, so the combination stays in the epigraph. <span class="qed">∎</span>
+  </div>
+  <div class="thm"><div class="thm-title">Lemma 6 — Rotated cone = Lorentz cone (exact algebra)</div>
+    For real ${I('u, v, w')}: ${I('\\big[\\, u^2 \\le v w,\\ v \\ge 0,\\ w \\ge 0 \\,\\big] \\iff \\left\\| (2u,\\ v - w) \\right\\|_2 \\le v + w')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    The key identity is ${I('(v + w)^2 - (v - w)^2 = 4 v w')}.
+    (${I('\\Rightarrow')}) ${I('v + w \\ge 0')}, and ${I('4u^2 + (v-w)^2 \\le 4vw + (v-w)^2 = (v+w)^2')}. Taking square roots of both nonnegative sides gives the norm inequality.
+    (${I('\\Leftarrow')}) The norm is ${I('\\ge 0')}, so ${I('v + w \\ge 0')}. Squaring gives ${I('4u^2 + (v-w)^2 \\le (v+w)^2')}, that is ${I('u^2 \\le v w')}.
+    Then ${I('v w \\ge 0')}, so ${I('v')} and ${I('w')} have the same sign (or one is 0), and ${I('v + w \\ge 0')} rules out both being negative. Hence ${I('v, w \\ge 0')}. <span class="qed">∎</span>
+  </div>
+  <div class="thm"><div class="thm-title">Lemma 7 — Second-order cones are convex</div>
+    ${I('\\mathcal{L} = \\{(x, t) : \\|x\\|_2 \\le t\\}')} is convex, and so is its preimage under any affine map, for example ${I('\\{(u,v,w) : \\|(2u, v-w)\\| \\le v + w\\}')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    If ${I('\\|x\\| \\le t')} and ${I('\\|y\\| \\le s')}, the triangle inequality and homogeneity give ${I('\\|\\theta x + (1-\\theta) y\\| \\le \\theta \\|x\\| + (1-\\theta)\\|y\\| \\le \\theta t + (1-\\theta) s')}.
+    If ${I('A')} is affine and ${I('p, p\'')} map into ${I('\\mathcal{L}')}, then ${I('A(\\theta p + (1-\\theta) p\') = \\theta A p + (1-\\theta) A p\' \\in \\mathcal{L}')}. <span class="qed">∎</span>
+  </div>
+  <p>
+    <strong>Edge cases of the reformulation theorem.</strong> The bound ${I('z \\ge 0')} is not decorative.
+    Without it, ${I('(h, s, z) = (0, 0, -5)')} satisfies ${I('s^2 \\le h')} and ${I('h^2 \\le s z')} (both sides are 0), yet ${I('z < 0 = h^{3/2}')}.
+    With ${I('z \\ge 0')}, Lemma 6 (applied to ${I('u = h,\\ v = s,\\ w = z')}, and to ${I('u = s,\\ v = h,\\ w = 1')}) turns both constraints into Lorentz cones, and the theorem holds for every ${I('h \\ge 0')}, including ${I('h = 0')}.
+    By Lemma 7 the SOCP feasible set is convex, and its objective (concave revenue minus a linear function of ${I('z')}) is concave. Any KKT point is therefore global, by the same argument as in Theorem 4. Interior-point methods find one.
+  </p>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — Stationarity of the Stage-3 Optimum</div>
+    Ipopt returns ${I('q = (134.85,\\, 96.65,\\, 11.43)')} and ${I('h = (229.31,\\, 191.41)')}, so no capacity is binding.
+    The multiplier of ${I('h_m = \\sum_j t_{jm} q_j')} is the true marginal hour cost ${I('u_m = g_m\'(h_m) = \\tfrac32 \\alpha_m \\sqrt{h_m}')}: ${I('u = (16.59,\\, 18.94)')} €/h. Ipopt reports the same values, up to sign convention.
+    Stationarity check for A: ${I('(80 - 1 \\cdot 16.59 - 0.5 \\cdot 18.94)/(2 \\cdot 0.2) = 134.85')}. This is the QP formula with ${I('\\kappa_m')} replaced by ${I('u_m')}.
+    The LP and QP used 8 and 10 €/h; at this load the real marginal costs are about twice as high.
+  </div>
+  <div class="why"><b>Why it matters for the factory:</b> exactness (no approximation error) and convexity (no local traps) together mean the €7,553.96 plan is the true optimum of the continuous model. That is why its value is a valid upper bound for the MIP in Section 05.</div>
 
   <h3>Interior-Point Barrier Algorithm (Gurobi) &amp; Fenchel Duality (Browser Solver)</h3>
   <div class="two-col">
@@ -969,7 +1253,6 @@ const html = `<!doctype html>
   <div class="remember"><b>What to remember:</b> a convex power such as ${I('h^{3/2}')} can be written exactly with second-order cones. The NLP then becomes an SOCP, solved to global optimality.</div>
 
   <!-- SECTION 5 -->
-  <div class="page-break"></div>
   <h2><span class="sec-num">05</span> Stage 4: Mixed-Integer Programming (MILP &amp; MISOCP)</h2>
   <p>
     We introduce discrete decision variables: a binary launch switch ${I('y_j \\in \\{0, 1\\}')} and an integer batch counter ${I('n_j \\in \\mathbb{Z}_+')}:
@@ -978,7 +1261,7 @@ const html = `<!doctype html>
   ${D('\\begin{aligned} \\max_{q, n, y, s, z}\\quad & \\sum_{j \\in P} (a_j - b_j q_j - c_j)\\, q_j \\;-\\; \\sum_{m \\in M} \\frac{\\kappa_m}{\\sqrt{\\bar{H}_m}}\\, z_m \\;-\\; \\sum_{j \\in P} F_j\\, y_j \\\\ \\text{s.t.}\\quad & q_j = L_j\\, n_j, \\qquad n_j \\le \\underbrace{\\lfloor D_j / L_j \\rfloor}_{N_j^{\\max}}\\, y_j \\quad (\\text{tight Big-M linking}), \\\\ & h_m = \\sum_{j \\in P} t_{jm}\\, q_j \\le H_m, \\qquad s_m^2 \\le h_m, \\quad h_m^2 \\le s_m z_m, \\\\ & n_j \\in \\{0, 1, \\dots, N_j^{\\max}\\}, \\qquad y_j \\in \\{0, 1\\}, \\qquad s_m, z_m \\ge 0. \\end{aligned}')}
 
   <p>
-    Notice why setting Big-M to the <strong>tightest valid upper bound</strong> ${I('N_j^{\\max} = \\lfloor D_j / L_j \\rfloor')} matters:
+    Notice why setting Big-M to the <strong>tightest bound implied by the demand caps</strong>, ${I('N_j^{\\max} = \\lfloor D_j / L_j \\rfloor')}, matters:
     an unnecessarily huge Big-M (e.g., ${I('10^6')}) weakens the continuous relaxation (${I('y_j = 15/10^6 = 1.5 \\cdot 10^{-5}')} already allows ${I('n_j = 15')} lots, so the relaxation pays almost none of ${I('F_j')}),
     degrading Branch-and-Bound speed by orders of magnitude.
   </p>
@@ -1002,6 +1285,79 @@ const html = `<!doctype html>
     For example, for A the interpolation at ${I('q = 150')} gives 7,480 instead of 7,500. But 150 is not a multiple of 20 and can never be chosen.
     <br/><strong>Why Branch-and-Bound pruning is safe:</strong> a node&rsquo;s relaxation is at least as good as every integer plan in its subtree. If the node bound is no better than the incumbent, the subtree cannot hide a better plan.
     Example: the ${I('y_C = 1')} node has bound €3,855 &lt; €4,006, so launching C can never pay off.
+  </div>
+
+  <h3>Formulation Theorems: Big-M, Chords, Outer Approximation</h3>
+  <div class="thm"><div class="thm-title">Theorem 6 — Validity and tightness of the big-M link</div>
+    Let ${I('\\bar n_j')} be the largest value ${I('n_j')} takes in any feasible plan. For ${I('y_j \\in \\{0,1\\}')}, the constraint ${I('n_j \\le M y_j')} is <em>valid</em> (it removes no feasible plan, and it forces ${I('y_j = 1')} whenever ${I('n_j > 0')}) if and only if ${I('M \\ge \\bar n_j')}.
+    Among valid choices, a smaller ${I('M')} gives a relaxation that is at least as tight.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    If ${I('n_j > 0')} and ${I('y_j = 0')}, then ${I('n_j \\le 0')} fails. So any ${I('M')} forces ${I('y_j = 1')} when ${I('n_j > 0')}, and nothing more is required when ${I('n_j = 0')} (${I('0 \\le M y_j')} always holds).
+    With ${I('y_j = 1')} the constraint reads ${I('n_j \\le M')}. It keeps every feasible plan if and only if ${I('M \\ge \\bar n_j')}: if ${I('M < \\bar n_j')}, the feasible plan attaining ${I('\\bar n_j')} is cut off.
+    Tightness: in the continuous relaxation the constraint reads ${I('y_j \\ge n_j / M')}. For ${I('M\' \\le M')}, ${I('\\{y_j \\ge n_j / M\'\\} \\subseteq \\{y_j \\ge n_j / M\\}')}. The relaxation with ${I('M')} is therefore a relaxation of the one with ${I('M\'')}, and by Lemma 1 its bound is weaker or equal. <span class="qed">∎</span>
+  </div>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — How the Choice of M Moves the Root Bound</div>
+    The demand caps give ${I('N^{\\max} = (15, 16, 20)')}. Taking capacity into account, A and C can reach 15 and 20 lots alone, but B cannot: ${I('M_2')} allows ${I('1.2 \\cdot 25\\, n_B \\le 400')}, so ${I('\\bar n_B = 13')}.
+    Root SOCP relaxation bounds (Gurobi): ${I('M = 10^6')} gives €7,553.94 (the fixed costs vanish from the relaxation; this is essentially the NLP bound);
+    ${I('M = N^{\\max}')} gives €6,289.11; ${I('M = (15, 13, 20)')} gives €6,210.79. The true optimum is €4,006.17.
+    So ${I('N^{\\max}')} is the tightest choice using demand only. Using capacity as well, ${I('M_B = 13')} would be tighter still.
+  </div>
+
+  <p class="intuition">
+    Intuition for the chords: a concave curve bends downward, so the straight line through two neighbouring lot points is below the curve between them and above it everywhere else.
+    Taking the minimum of all these lines traces the &ldquo;connect-the-dots&rdquo; polygon, which touches the curve exactly at the dots, and the dots are the only quantities we are allowed to choose.
+  </p>
+  <div class="thm"><div class="thm-title">Lemma 8 — Slopes of a concave function decrease</div>
+    If ${I('R')} is concave and ${I('x < y < z')}, then ${I('\\frac{R(y) - R(x)}{y - x} \\ge \\frac{R(z) - R(x)}{z - x} \\ge \\frac{R(z) - R(y)}{z - y}')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    Write ${I('y = (1-\\theta) x + \\theta z')} with ${I('\\theta = \\frac{y - x}{z - x} \\in (0,1)')}. Concavity gives ${I('R(y) \\ge (1-\\theta) R(x) + \\theta R(z)')}.
+    Subtracting ${I('R(x)')} gives ${I('R(y) - R(x) \\ge \\theta (R(z) - R(x))')}. Dividing by ${I('y - x = \\theta (z - x)')} gives the first inequality.
+    Subtracting from ${I('R(z)')} instead gives ${I('R(z) - R(y) \\le (1-\\theta)(R(z) - R(x))')}, and dividing by ${I('z - y = (1-\\theta)(z - x)')} gives the second. <span class="qed">∎</span>
+  </div>
+  <div class="thm"><div class="thm-title">Theorem 7 — Chords are exact at lot multiples</div>
+    Let ${I('R')} be concave and ${I('\\ell_k(q) = R(kL) + s_k (q - kL)')}, with ${I('s_k = \\frac{R((k+1)L) - R(kL)}{L}')}, be the chord line of lot interval ${I('k')}.
+    Then for every integer ${I('n')}: ${I('\\min_k \\ell_k(nL) = R(nL)')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    For ${I('k = n')} (or ${I('k = n - 1')}), ${I('\\ell_k')} passes through ${I('(nL, R(nL))')}, so the minimum is ${I('\\le R(nL)')}. It remains to show ${I('\\ell_k(nL) \\ge R(nL)')} for every ${I('k')}.
+    <em>Case ${I('n \\ge k+1')}</em>: we have ${I('kL < (k+1)L \\le nL')}. Lemma 8 gives ${I('s_k \\ge \\frac{R(nL) - R((k+1)L)}{nL - (k+1)L}')} (or the case is trivial if ${I('n = k+1')}).
+    Hence ${I('\\ell_k(nL) = R((k+1)L) + s_k (nL - (k+1)L) \\ge R(nL)')}.
+    <em>Case ${I('n \\le k')}</em>: we have ${I('nL \\le kL < (k+1)L')}. Lemma 8 gives ${I('s_k \\le \\frac{R(kL) - R(nL)}{kL - nL}')}, hence ${I('\\ell_k(nL) = R(kL) - s_k (kL - nL) \\ge R(nL)')}. <span class="qed">∎</span>
+  </div>
+  <div class="figure">
+    ${svgChords()}
+    <div class="fig-caption">
+      <strong>Figure 5 — Chord envelope of ${I('R_A(q) = (80 - 0.2q)q')}:</strong> every dashed chord line lies above the curve outside its own lot interval (Lemma 8), so their minimum (green) is the interpolation polygon. It equals ${I('R_A')} at every lot multiple: 6,000 · 6,720 · 7,280 · 7,680 · 7,920 · 8,000 for ${I('q = 100, 120, \\dots, 200')} (Theorem 7).
+    </div>
+  </div>
+  <p>
+    In the MILP, ${I('r_j')} is maximized subject to ${I('r_j \\le \\ell_k(q_j)')} for all ${I('k')}, with ${I('q_j = L_j n_j')}. At the optimum ${I('r_j = \\min_k \\ell_k(L_j n_j) = R_j(L_j n_j)')}: the revenue term is <strong>exact</strong>, not approximated.
+  </p>
+
+  <div class="thm"><div class="thm-title">Theorem 8 — Outer approximation (Kelley) is valid and terminates finitely</div>
+    Let ${I('\\text{MILP}_k')} be the 4a model after ${I('k')} rounds of tangent cuts, and ${I('UB_k')} its optimal value. Then
+    (i) ${I('UB_1 \\ge UB_2 \\ge \\dots \\ge \\text{OPT}')}, the MINLP optimum.
+    (ii) If the optimum of ${I('\\text{MILP}_k')} satisfies ${I('\\hat z_m \\ge g_m(\\hat h_m)')} for all ${I('m')}, the plan ${I('\\hat q')} is optimal for the MINLP.
+    (iii) The algorithm stops after at most ${I('|\\mathcal{H}| + 1')} rounds, where ${I('\\mathcal{H}')} is the finite set of hour vectors reachable on the lot lattice.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    (i) Take any MINLP-feasible ${I('(q, n, y)')} and set ${I('r_j = R_j(q_j)')} and ${I('z_m = g_m(h_m)')}.
+    The chord constraints hold by Theorem 7, and every tangent cut ${I('z_m \\ge g_m(\\hat h) + g_m\'(\\hat h)(h_m - \\hat h)')} holds by Lemma 2. The objective values coincide.
+    So ${I('\\text{MILP}_k')} is a relaxation of the MINLP, and ${I('UB_k \\ge \\text{OPT}')} by Lemma 1. Each round only adds constraints, so ${I('UB_k')} cannot increase.
+    (ii) At the MILP optimum, ${I('\\hat r_j = R_j(\\hat q_j)')} by Theorem 7, and ${I('\\hat z_m \\le g_m(\\hat h_m)')}. Indeed ${I('\\hat z_m')} is pushed down, and the point ${I('z_m = g_m(\\hat h_m)')} satisfies every tangent by Lemma 2.
+    If moreover ${I('\\hat z_m \\ge g_m(\\hat h_m)')}, then ${I('\\hat z_m = g_m(\\hat h_m)')}: the MILP value is the true value of the feasible plan ${I('\\hat q')}. The second part of Lemma 1 then gives optimality.
+    (iii) If round ${I('k')} does not stop, some machine has ${I('\\hat z_m < g_m(\\hat h_m)')}, and we add the tangents at ${I('\\hat h')}.
+    In every later round, a solution with the same hour vector ${I('\\hat h')} satisfies ${I('z_m \\ge g_m(\\hat h_m)')} for all ${I('m')} (the tangent at ${I('\\hat h_m')} evaluated at ${I('\\hat h_m')}), so it would stop the algorithm.
+    Each non-stopping round therefore uses a new element of ${I('\\mathcal{H}')}, and ${I('q = L n')} with bounded ${I('n')} makes ${I('\\mathcal{H}')} finite. <span class="qed">∎</span>
+  </div>
+  <div class="callout callout-sky">
+    <div class="callout-title">Worked Example — Kelley on the Factory, Round by Round</div>
+    The lattice has 1,939 feasible lot combinations, which give 1,939 distinct hour vectors. Theorem 8 therefore guarantees at most 1,940 rounds.
+    In practice: round 1 (tangents at 100, 200, 300, 400 h) gives ${I('UB_1 = 4{,}016.23')} at ${I('q = (140, 100, 0)')}, with ${I('\\hat z')} short of the true cost by ${I('10.06')}.
+    Adding the tangents at ${I('\\hat h = (220, 190)')}, round 2 returns the same plan with ${I('UB_2 = 4{,}006.17 = ')} its true value, so it stops after 2 rounds.
   </div>
 
   <h3>Two Exact Algorithms for Solving This MINLP</h3>
@@ -1039,6 +1395,23 @@ const html = `<!doctype html>
     </div>
   </div>
 
+  <div class="thm"><div class="thm-title">Theorem 9 — Branch-and-Bound is correct and terminates</div>
+    Let every integer variable have finite bounds (here ${I('0 \\le n_j \\le N_j^{\\max}')}, ${I('0 \\le y_j \\le 1')}), and let each node relaxation be solved exactly.
+    Then Branch-and-Bound with the three pruning rules (infeasible, bound ${I('v_{\\text{node}} \\le LB')}, integral) stops after finitely many nodes with ${I('LB = \\text{OPT}')}.
+  </div>
+  <div class="proof"><span class="proof-title">Proof.</span>
+    <em>Invariant:</em> at every moment, the optimal value satisfies ${I('\\text{OPT} = \\max(LB,\\ \\max_{N \\text{ open}} \\text{OPT}(N))')}, where ${I('\\text{OPT}(N)')} is the best integer plan inside node ${I('N')}.
+    It holds at the start (one open root node, ${I('LB = -\\infty')}). Each operation preserves it:
+    <em>branching</em> on a fractional ${I('x_k^*')} replaces ${I('N')} by ${I('N \\cap \\{x_k \\le \\lfloor x_k^* \\rfloor\\}')} and ${I('N \\cap \\{x_k \\ge \\lceil x_k^* \\rceil\\}')}; every integer point of ${I('N')} lies in exactly one child, since no integer lies strictly between ${I('\\lfloor x_k^* \\rfloor')} and ${I('\\lceil x_k^* \\rceil')}.
+    <em>Pruning an infeasible node</em> removes no integer point.
+    <em>Pruning by bound:</em> the node relaxation is a relaxation of ${I('N')}, so by Lemma 1 ${I('\\text{OPT}(N) \\le v_N \\le LB')}, and dropping ${I('N')} does not change the maximum.
+    <em>Pruning by integrality:</em> the relaxation optimum is integer, so by Lemma 1 it equals ${I('\\text{OPT}(N)')}; we set ${I('LB \\leftarrow \\max(LB, v_N)')} and drop ${I('N')}.
+    <em>Termination:</em> each branching strictly shrinks the integer range of one variable, and there are finitely many integer variables with finite ranges, so every path has finite length and the tree is finite.
+    When no open node remains, the invariant gives ${I('\\text{OPT} = LB')}. <span class="qed">∎</span>
+  </div>
+  <div class="why"><b>Why it matters for the factory:</b> pruning the ${I('y_C = 1')} node (bound €3,855 &lt; €4,006) is not a heuristic: by Theorem 9 no plan that launches C can earn more than €3,855.
+    Theorems 6–9 together certify the MIP answer without trusting any solver output blindly. The exhaustive enumeration below is a third, independent check.</div>
+
   <div class="callout callout-emerald">
     <div class="callout-title">Global Optimality Proof — Zero Illusion Gap</div>
     Both 4a (Kelley MILP) and 4b (Exact MISOCP) converge to the identical plan:
@@ -1051,7 +1424,6 @@ const html = `<!doctype html>
   <div class="remember"><b>What to remember:</b> binary and integer variables are the only way to model fixed costs and lots. Exactness is proven by making a relaxation bound (UB) meet a feasible plan (LB).</div>
 
   <!-- SECTION 6 -->
-  <div class="page-break"></div>
   <h2><span class="sec-num">06</span> Comparative Algorithm Matrix &amp; Practical Engineering Playbook</h2>
   <p>
     Every step up the optimization hierarchy trades mathematical simplicity for modeling fidelity. The table below summarizes the geometry, algorithmic machinery, computational complexity, and exact numerical results on our baseline factory.
@@ -1115,6 +1487,21 @@ const html = `<!doctype html>
         <td class="num pos">+€4,006</td>
         <td class="num pos">€0</td>
       </tr>
+    </tbody>
+  </table>
+
+  <h3>Proof Map — Which Result Guarantees What</h3>
+  <table>
+    <thead><tr><th style="width:24%;">Guarantee</th><th style="width:30%;">Result used</th><th>Factory check</th></tr></thead>
+    <tbody>
+      <tr><td>LP optimum is a vertex and global</td><td>Theorem 1, Theorem 2, Theorem 3</td><td>Vertex ${I('(300,125,0)')}; dual value 25,925 = primal value</td></tr>
+      <tr><td>QP optimum is unique and global</td><td>Lemma 3, Theorem 4, Theorem 5</td><td>${I('\\lambda = 0')}, ${I('q^* = (167.5, 155.3, 43.3)')}</td></tr>
+      <tr><td>SOCP rewrite of ${I('h^{3/2}')} is exact and convex</td><td>Reformulation theorem, Lemmas 5–7</td><td>At ${I('h = 220')}: ${I('s z = h^2 = 48{,}400')}</td></tr>
+      <tr><td>NLP value bounds every real plan</td><td>Lemma 1 (relaxation)</td><td>7,553.96 ≥ 4,006.17</td></tr>
+      <tr><td>Big-M link valid; smaller M is tighter</td><td>Theorem 6</td><td>Root bound 7,553.94 → 6,289.11 → 6,210.79</td></tr>
+      <tr><td>Revenue chords exact on lots</td><td>Lemma 8, Theorem 7</td><td>${I('R_A(140) = 7{,}280')}, envelope = curve at lots</td></tr>
+      <tr><td>Kelley OA valid and finite</td><td>Lemma 2, Theorem 8</td><td>2 rounds: 4,016.23 → 4,006.17</td></tr>
+      <tr><td>B&amp;B pruning safe, finite</td><td>Lemma 1, Theorem 9</td><td>${I('y_C = 1')} pruned at 3,855 &lt; 4,006</td></tr>
     </tbody>
   </table>
 

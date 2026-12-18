@@ -1,5 +1,9 @@
 import { I, D, wrapDoc } from './shared.mjs';
 
+// Tagged helpers: im`...` / dm`...` take raw LaTeX (single backslashes).
+const im = (s, ...v) => I(String.raw(s, ...v));
+const dm = (s, ...v) => D(String.raw(s, ...v));
+
 export const pdf00 = wrapDoc(
   '00 · Guide Maître de la Suite TransitOR — Fondements Mathématiques Complets',
   '#38bdf8',
@@ -70,6 +74,54 @@ export const pdf00 = wrapDoc(
     </p>
   </div>
 
+  <h3>1.1. Sommets, contraintes actives et Théorème Fondamental de la PL (preuve complète)</h3>
+  <p>
+    <em>Intuition.</em> Un sommet est un « coin » du polyèdre : on ne peut pas s’en écarter dans une direction <em>et</em> dans la direction opposée
+    en restant dans ${im`\mathcal{P}`}. En 2D, un coin est l’intersection de deux droites qui se coupent ; en dimension ${im`n`}, il faut ${im`n`} contraintes
+    saturées « indépendantes ». Le Théorème Fondamental dit qu’on peut toujours glisser d’un point réalisable vers un coin sans perdre de profit.
+  </p>
+  <p>
+    <strong>Notations.</strong> Écrivons les ${im`m+n`} contraintes de ${im`\mathcal{P} = \{x : Ax \le b,\ x \ge 0\}`} sous une forme unique
+    ${im`\alpha_k^\top x \le \beta_k`} (${im`k = 1, \dots, m+n`}) : les ${im`m`} lignes ${im`a_i^\top x \le b_i`} et les ${im`n`} contraintes ${im`-x_j \le 0`}.
+    Pour ${im`x \in \mathcal{P}`}, l’ensemble des <strong>contraintes actives</strong> est ${im`I(x) = \{k : \alpha_k^\top x = \beta_k\}`}.
+    Un point ${im`x \in \mathcal{P}`} est un <strong>sommet</strong> (point extrême) s’il n’existe pas ${im`y \ne z`} dans ${im`\mathcal{P}`} avec ${im`x = \tfrac12 (y + z)`}.
+  </p>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 1 (caractérisation algébrique des sommets)</div>
+    <p>${im`x \in \mathcal{P}`} est un sommet ${im`\iff`} les vecteurs ${im`\{\alpha_k : k \in I(x)\}`} sont de rang ${im`n`}.</p>
+    <p><strong>Preuve (${im`\Leftarrow`}).</strong> Supposons ${im`x = \tfrac12(y+z)`} avec ${im`y, z \in \mathcal{P}`}. Pour ${im`k \in I(x)`} :
+      ${im`\beta_k = \alpha_k^\top x = \tfrac12(\alpha_k^\top y + \alpha_k^\top z)`}, et chaque terme est ${im`\le \beta_k`} ; une moyenne de deux nombres ${im`\le \beta_k`}
+      ne vaut ${im`\beta_k`} que si les deux valent ${im`\beta_k`}. Donc ${im`x, y, z`} résolvent tous le système ${im`\alpha_k^\top w = \beta_k\ (k \in I(x))`},
+      qui est de rang ${im`n`} et a donc une unique solution : ${im`y = z = x`}.</p>
+    <p style="margin-bottom:0;"><strong>Preuve (${im`\Rightarrow`}).</strong> Si le rang est ${im`< n`}, il existe ${im`d \ne 0`} avec ${im`\alpha_k^\top d = 0`} pour tout ${im`k \in I(x)`}.
+      Les contraintes inactives ont une marge ${im`\beta_k - \alpha_k^\top x > 0`} ; pour ${im`\varepsilon = \min_{k \notin I(x),\ \alpha_k^\top d \ne 0} (\beta_k - \alpha_k^\top x)/|\alpha_k^\top d| > 0`},
+      les points ${im`x \pm \varepsilon d`} restent dans ${im`\mathcal{P}`} et ${im`x = \tfrac12\big((x+\varepsilon d) + (x - \varepsilon d)\big)`} : ${im`x`} n’est pas un sommet. ${im`\blacksquare`}
+      <br/><em>Conséquence :</em> un sommet est l’unique solution de ${im`n`} contraintes actives choisies parmi ${im`m+n`}, donc il y a au plus ${im`\binom{m+n}{n}`} sommets (au plus ${im`\binom{4}{2} = 6`} dans l’usine ci-dessous, dont 4 réalisables).</p>
+  </div>
+
+  <div class="box-flow box-emerald">
+    <div class="box-title">Théorème 0 (Fondamental de la PL) — Démonstration complète</div>
+    <p><strong>Énoncé.</strong> Si ${im`\mathcal{P} \ne \emptyset`} et si ${im`c^\top x`} est majoré sur ${im`\mathcal{P}`}, alors ${im`\max_{x \in \mathcal{P}} c^\top x`} est atteint, et il est atteint en un sommet.</p>
+    <p><strong>Preuve.</strong> Montrons que pour tout ${im`x \in \mathcal{P}`} il existe un sommet ${im`v`} avec ${im`c^\top v \ge c^\top x`}. Tant que le rang des contraintes actives en ${im`x`} est ${im`< n`} :</p>
+    <ol>
+      <li>Choisissons ${im`d \ne 0`} avec ${im`\alpha_k^\top d = 0`} pour ${im`k \in I(x)`}. Quitte à remplacer ${im`d`} par ${im`-d`}, on impose ${im`c^\top d \ge 0`},
+        et si ${im`c^\top d = 0`} on impose en plus que ${im`d`} ait une composante ${im`d_j < 0`} (possible puisque ${im`d \ne 0`}).</li>
+      <li>Sur la demi-droite ${im`x(t) = x + t d`} (${im`t \ge 0`}), les contraintes actives le restent. Elle sort forcément de ${im`\mathcal{P}`} : si ${im`c^\top d > 0`},
+        y rester pour tout ${im`t`} rendrait ${im`c^\top x(t) \to +\infty`}, contredisant le majorant ; si ${im`c^\top d = 0`}, ${im`x_j(t) = x_j + t d_j < 0`} pour ${im`t`} grand.</li>
+      <li>Soit ${im`t^* = \min_{k : \alpha_k^\top d > 0} (\beta_k - \alpha_k^\top x)/(\alpha_k^\top d)`}, fini et ${im`> 0`} (marges strictement positives). Le point
+        ${im`x' = x(t^*)`} est dans ${im`\mathcal{P}`}, vérifie ${im`c^\top x' = c^\top x + t^* c^\top d \ge c^\top x`}, garde les anciennes contraintes actives et en sature une nouvelle ${im`k^*`}.</li>
+      <li>Comme ${im`\alpha_{k^*}^\top d > 0`} alors que ${im`\alpha_k^\top d = 0`} pour les anciennes, ${im`\alpha_{k^*}`} n’est pas combinaison linéaire des anciennes : <strong>le rang augmente de 1</strong>.</li>
+    </ol>
+    <p style="margin-bottom:0;">Après au plus ${im`n`} étapes, le rang vaut ${im`n`} : on est sur un sommet ${im`v`} (Lemme 1) avec ${im`c^\top v \ge c^\top x`}. Ainsi
+      ${im`\sup_{\mathcal{P}} c^\top x \le \max_{v \text{ sommet}} c^\top v \le \sup_{\mathcal{P}} c^\top x`} ; le maximum sur un ensemble <em>fini</em> est atteint. ${im`\blacksquare`}
+      <br/><em>Rôle de ${im`x \ge 0`} :</em> il garantit que ${im`\mathcal{P}`} ne contient aucune droite (étape 2). Sans lui, ${im`\{x \in \mathbb{R}^2 : x_1 + x_2 \le 1\}`} n’a aucun sommet.</p>
+  </div>
+  <p>
+    <strong>Pourquoi c’est utile sur le terrain :</strong> le Simplexe (et le « crossover » des méthodes de points intérieurs) renvoie toujours une solution de base, donc un sommet.
+    C’est pour cela qu’un LP de roulement renvoie souvent beaucoup de variables exactement à 0 ou 1, et que l’analyse de sensibilité (prix duaux) est bien définie.
+  </p>
+
   <div class="box box-amber">
     <div class="box-title">Exemple fil rouge (notebook 00, Section 1) : trouver l’optimum en listant les sommets</div>
     <p style="margin-bottom:4px;">
@@ -130,6 +182,57 @@ export const pdf00 = wrapDoc(
       En dimension ${I('n')}, cela signifie que la courbure est positive ou nulle dans <em>toutes</em> les directions ${I('d')} (toutes les valeurs propres de la matrice symétrique ${I('\\nabla^2 f(x)')} sont ${I('\\ge 0')}).
     </li>
   </ol>
+
+  <h3>2.2. Démonstration des équivalences entre les trois caractérisations</h3>
+  <p>
+    <em>Intuition.</em> Tout se ramène à la dimension 1 : ${im`f`} est convexe si et seulement si, pour tout point ${im`x`} et toute direction ${im`d`},
+    la fonction d’une variable ${im`\varphi(t) = f(x + t d)`} est convexe. Or ${im`\varphi'(t) = \nabla f(x+td)^\top d`} et ${im`\varphi''(t) = d^\top \nabla^2 f(x+td)\, d`} :
+    la Hessienne n’est que la « dérivée seconde dans la direction ${im`d`} ».
+  </p>
+  <div class="box-flow box-sky">
+    <div class="box-title">Proposition 1 — (0) ${im`\iff`} (1) ${im`\iff`} (2) (on suppose ${im`\mathcal{F}`} ouvert convexe et ${im`f`} de classe ${im`C^2`} pour (2))</div>
+    <ol>
+      <li><strong>(0) ${im`\Rightarrow`} (1)</strong> : démontré ci-dessus (taux d’accroissement puis ${im`t \to 0^+`}).</li>
+      <li><strong>(1) ${im`\Rightarrow`} (0)</strong> : posons ${im`z = \lambda x + (1-\lambda) y`}. Appliquons (1) au point ${im`z`} vers ${im`x`} et vers ${im`y`} :
+        ${dm`f(x) \ge f(z) + \nabla f(z)^\top (x - z), \qquad f(y) \ge f(z) + \nabla f(z)^\top (y - z).`}
+        Multiplions la première par ${im`\lambda \ge 0`}, la seconde par ${im`1-\lambda \ge 0`} et additionnons : le terme en gradient devient
+        ${im`\nabla f(z)^\top\big(\lambda x + (1-\lambda) y - z\big) = \nabla f(z)^\top 0 = 0`}, d’où ${im`\lambda f(x) + (1-\lambda) f(y) \ge f(z)`}.</li>
+      <li><strong>(1) ${im`\Rightarrow`} gradient monotone</strong> : écrivons (1) de ${im`x`} vers ${im`y`} puis de ${im`y`} vers ${im`x`} et additionnons :
+        ${im`0 \ge \nabla f(x)^\top (y-x) + \nabla f(y)^\top (x-y)`}, c’est-à-dire ${im`\big(\nabla f(y) - \nabla f(x)\big)^\top (y - x) \ge 0`}.</li>
+      <li><strong>(1) ${im`\Rightarrow`} (2)</strong> : fixons ${im`x \in \mathcal{F}`}, ${im`d \in \mathbb{R}^n`} ; pour ${im`t > 0`} petit, ${im`x + td \in \mathcal{F}`} (ouvert). La monotonie avec ${im`y = x + td`}
+        donne ${im`t\,\big(\nabla f(x+td) - \nabla f(x)\big)^\top d \ge 0`}. Divisons par ${im`t^2`} : ${im`\frac{\varphi'(t) - \varphi'(0)}{t} \ge 0`}. Quand ${im`t \to 0^+`}, ce quotient tend vers
+        ${im`\varphi''(0) = d^\top \nabla^2 f(x)\, d`}, qui est donc ${im`\ge 0`}.</li>
+      <li><strong>(2) ${im`\Rightarrow`} (1)</strong> : avec ${im`\varphi(t) = f(x + t(y - x))`} (le segment est dans ${im`\mathcal{F}`} par convexité), la formule de Taylor avec reste intégral s’écrit
+        ${dm`\varphi(1) = \varphi(0) + \varphi'(0) + \int_0^1 (1-t)\, \varphi''(t)\, dt, \qquad \varphi''(t) = (y-x)^\top \nabla^2 f\big(x + t(y-x)\big) (y-x) \ge 0.`}
+        L’intégrale est ${im`\ge 0`}, donc ${im`f(y) \ge f(x) + \nabla f(x)^\top (y - x)`}. ${im`\blacksquare`}</li>
+    </ol>
+    <p style="margin-bottom:0;"><em>Remarque :</em> ${im`\nabla^2 f \succ 0`} partout implique la convexité <em>stricte</em> (intégrale ${im`> 0`} si ${im`y \ne x`}), mais la réciproque est fausse : ${im`f(x) = x^4`} est strictement convexe avec ${im`f''(0) = 0`}.</p>
+  </div>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 2 (condition d’optimalité du premier ordre en convexe)</div>
+    <p>Soit ${im`f`} convexe et différentiable sur ${im`\mathcal{F}`} convexe. Alors ${im`x^* \in \arg\min_{\mathcal{F}} f \iff \nabla f(x^*)^\top (y - x^*) \ge 0`} pour tout ${im`y \in \mathcal{F}`}.</p>
+    <p style="margin-bottom:0;"><strong>Preuve.</strong> (${im`\Leftarrow`}) Par (1) : ${im`f(y) \ge f(x^*) + \nabla f(x^*)^\top (y - x^*) \ge f(x^*)`}.
+      (${im`\Rightarrow`}) Si ${im`\nabla f(x^*)^\top (y - x^*) < 0`} pour un ${im`y \in \mathcal{F}`}, la fonction ${im`\varphi(t) = f(x^* + t(y-x^*))`} a ${im`\varphi'(0) < 0`},
+      donc ${im`\varphi(t) < \varphi(0)`} pour ${im`t > 0`} petit, avec ${im`x^* + t(y - x^*) \in \mathcal{F}`} : contradiction. Si ${im`x^*`} est intérieur, on peut prendre
+      ${im`y - x^* = \pm \varepsilon e_j`}, ce qui donne la règle du lycée ${im`\nabla f(x^*) = 0`}. ${im`\blacksquare`}</p>
+  </div>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 3 (opérations qui préservent la convexité) — preuves en une ligne</div>
+    <ul style="margin-bottom:0;">
+      <li><strong>Somme pondérée</strong> ${im`\sum_k w_k f_k`} avec ${im`w_k \ge 0`} : on additionne les inégalités d’ordre 0 multipliées par ${im`w_k \ge 0`}.</li>
+      <li><strong>Composition affine</strong> ${im`x \mapsto f(Mx + q)`} : ${im`M(\lambda x + (1-\lambda) y) + q = \lambda (Mx + q) + (1-\lambda)(My + q)`}, puis ordre 0 pour ${im`f`}.</li>
+      <li><strong>Maximum</strong> ${im`\max_k f_k`} : ${im`f_k(z) \le \lambda f_k(x) + (1-\lambda) f_k(y) \le \lambda \max_l f_l(x) + (1-\lambda)\max_l f_l(y)`} pour chaque ${im`k`}, puis on prend le max en ${im`k`}. Ex. : ${im`(u)_+ = \max(0, u)`} est convexe.</li>
+      <li><strong>Sous-niveaux</strong> ${im`\{x : f(x) \le \alpha\}`} : si ${im`f(x), f(y) \le \alpha`}, alors ${im`f(z) \le \lambda \alpha + (1-\lambda)\alpha = \alpha`}.</li>
+      <li><strong>Intersection</strong> d’ensembles convexes : le segment ${im`[x,y]`} est dans chacun, donc dans l’intersection.</li>
+    </ul>
+  </div>
+  <p>
+    <strong>Conséquence :</strong> ${im`\mathcal{F} = \{x : g_i(x) \le 0,\ h_k(x) = 0\}`} est convexe dès que les ${im`g_i`} sont convexes et les ${im`h_k`} affines
+    (intersection de sous-niveaux et d’hyperplans). <strong>Pourquoi c’est utile sur le terrain :</strong> pour certifier qu’un modèle de régulation (DS #2–3) ou de CVaR (DS #4)
+    n’a pas de piège local, il suffit de le décomposer en briques de ce lemme, sans aucun calcul numérique.
+  </p>
 
   <div class="box-flow box-emerald">
     <div class="box-title">Théorème 1 (Optimalité Globale en Optimisation Convexe) — Démonstration Complète</div>
@@ -222,7 +325,7 @@ export const pdf00 = wrapDoc(
     <p>
       <strong>Théorème 3 (Dualité Forte &amp; Écarts Complémentaires) :</strong> Si le Primal ${I('(P)')} possède une solution optimale finie ${I('x^*')},
       alors le Dual ${I('(D)')} possède également une solution optimale finie ${I('y^*')}, et leurs valeurs optimales coïncident exactement :
-      ${I('c^\\top x^* = b^\\top y^*')} (démontré par le lemme de Farkas ou le tableau final du Simplexe). De plus, un couple réalisable ${I('(x^*, y^*)')}
+      ${I('c^\\top x^* = b^\\top y^*')} (démontré en Section 3.2 ci-dessous). De plus, un couple réalisable ${I('(x^*, y^*)')}
       est optimal <strong>si et seulement si</strong> les conditions d’<strong>écarts complémentaires</strong> sont vérifiées :
       ${D(`y_i^* \\big(b_i - (A x^*)_i\\big) = 0 \\quad (\\forall i = 1,\\dots,m) \\qquad \\text{et} \\qquad x_j^* \\big((A^\\top y^*)_j - c_j\\big) = 0 \\quad (\\forall j = 1,\\dots,n).`)}
       <strong>Preuve des écarts complémentaires :</strong> Réécrivons l’écart entre Dual et Primal comme somme de deux termes positifs ou nuls :
@@ -237,6 +340,88 @@ export const pdf00 = wrapDoc(
       Inversement, si un produit ${I('j')} est fabriqué (${I('x_j^* > 0')}), son coût marginal en ressources doit exactement égaler son profit
       (${I('(A^\\top y^*)_j = c_j')}).
     </p>
+  </div>
+
+  <h3>3.2. Preuve complète de la Dualité Forte : projection, Carathéodory, Farkas</h3>
+  <p>
+    <em>Intuition.</em> Le système ${im`Ax = b,\ x \ge 0`} demande d’atteindre ${im`b`} avec des combinaisons <em>positives</em> des colonnes ${im`A_1, \dots, A_n`},
+    c’est-à-dire d’être dans le cône ${im`C = \{Ax : x \ge 0\}`}. Si ${im`b \notin C`}, un hyperplan passant par l’origine sépare ${im`b`} du cône : sa normale ${im`y`}
+    est un <strong>certificat d’impossibilité</strong>. La dualité forte s’obtient en appliquant ce certificat au système « faire un profit ${im`\ge z^* + \varepsilon`} ».
+  </p>
+  <div class="fig">
+    <svg viewBox="0 0 520 150" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="200,130 330,20 470,95" fill="#bae6fd" fill-opacity="0.55" stroke="none"/>
+      <line x1="200" y1="130" x2="330" y2="20" stroke="#0284c7" stroke-width="2.2"/>
+      <line x1="200" y1="130" x2="470" y2="95" stroke="#0284c7" stroke-width="2.2"/>
+      <text x="335" y="18" font-size="11" fill="#0369a1">A₁</text>
+      <text x="474" y="98" font-size="11" fill="#0369a1">A₂</text>
+      <text x="350" y="80" font-size="11" fill="#0369a1">cône C = {Ax : x ≥ 0}</text>
+      <circle cx="95" cy="40" r="5" fill="#e11d48"/>
+      <text x="60" y="30" font-size="11" fill="#be123c">b ∉ C</text>
+      <line x1="92" y1="10" x2="214" y2="145" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <text x="35" y="120" font-size="10.5" fill="#6d28d9">hyperplan yᵀz = 0 :</text>
+      <text x="35" y="134" font-size="10.5" fill="#6d28d9">yᵀAⱼ ≥ 0 et yᵀb &lt; 0</text>
+      <circle cx="200" cy="130" r="3.5" fill="#0f172a"/>
+      <text x="186" y="146" font-size="10" fill="#0f172a">0</text>
+    </svg>
+    <div class="fig-cap">Lemme de Farkas : soit ${im`b`} est dans le cône engendré par les colonnes, soit un hyperplan par l’origine laisse toutes les colonnes d’un côté et ${im`b`} strictement de l’autre.</div>
+  </div>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 4 (projection sur un convexe fermé)</div>
+    <p>Soit ${im`C \subseteq \mathbb{R}^m`} convexe, fermé, non vide et ${im`b \in \mathbb{R}^m`}. Il existe ${im`p \in C`} minimisant ${im`\|z - b\|`} sur ${im`C`}, et
+      ${im`(b - p)^\top (z - p) \le 0`} pour tout ${im`z \in C`}.</p>
+    <p style="margin-bottom:0;"><strong>Preuve.</strong> <em>Existence :</em> prenons ${im`c_0 \in C`} ; ${im`K = C \cap \{z : \|z - b\| \le \|c_0 - b\|\}`} est fermé, borné, non vide, donc compact,
+      et la fonction continue ${im`z \mapsto \|z - b\|`} y atteint son minimum en ${im`p`} ; tout point de ${im`C \setminus K`} est plus loin que ${im`c_0`}, donc que ${im`p`}.
+      <em>Inégalité :</em> pour ${im`z \in C`} et ${im`t \in ]0,1]`}, ${im`p + t(z - p) \in C`} (convexité), donc
+      ${im`g(t) = \|b - p - t(z-p)\|^2 = \|b-p\|^2 - 2t\,(b-p)^\top(z-p) + t^2 \|z-p\|^2 \ge g(0)`}. En simplifiant et en divisant par ${im`t > 0`} :
+      ${im`-2(b-p)^\top(z-p) + t\|z-p\|^2 \ge 0`} ; avec ${im`t \to 0^+`}, ${im`(b-p)^\top(z-p) \le 0`}. ${im`\blacksquare`}</p>
+  </div>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 5 (un cône finiment engendré est fermé)</div>
+    <p><strong>(i) Carathéodory conique.</strong> Tout ${im`b \in C = \{Ax : x \ge 0\}`} s’écrit ${im`b = \sum_{j \in J} x_j A_j`} avec ${im`x_J \ge 0`} et des colonnes ${im`\{A_j\}_{j \in J}`} linéairement indépendantes.
+      En effet, prenons une écriture ${im`b = \sum_{j \in J} x_j A_j`}, ${im`x_j > 0`}, de support ${im`J`} minimal. Si les ${im`A_j`} (${im`j \in J`}) étaient liées, il existerait ${im`\mu \ne 0`}
+      avec ${im`\sum_J \mu_j A_j = 0`}, et (quitte à changer ${im`\mu`} en ${im`-\mu`}) un ${im`\mu_j > 0`}. Avec ${im`t = \min_{\mu_j > 0} x_j / \mu_j`}, le vecteur ${im`x - t\mu`} est ${im`\ge 0`},
+      représente encore ${im`b`} et s’annule sur un indice de plus : contradiction avec la minimalité.</p>
+    <p><strong>(ii)</strong> Si les colonnes de ${im`A_J`} sont indépendantes, ${im`C_J = \{A_J x_J : x_J \ge 0\}`} est fermé : si ${im`A_J x^k \to b`}, alors
+      ${im`x^k = (A_J^\top A_J)^{-1} A_J^\top (A_J x^k) \to \bar x := (A_J^\top A_J)^{-1} A_J^\top b`}, avec ${im`\bar x \ge 0`} (limite de vecteurs ${im`\ge 0`}) et ${im`A_J \bar x = b`} par continuité.</p>
+    <p style="margin-bottom:0;"><strong>(iii)</strong> Par (i), ${im`C = \bigcup_J C_J`} (union finie sur les ${im`J`} à colonnes indépendantes) ; une union finie de fermés est fermée. ${im`\blacksquare`}</p>
+  </div>
+
+  <div class="box-flow box-purple">
+    <div class="box-title">Théorème 5 (Lemme de Farkas) — Démonstration complète</div>
+    <p><strong>Énoncé.</strong> Pour ${im`A \in \mathbb{R}^{m \times n}`} et ${im`b \in \mathbb{R}^m`}, <em>exactement une</em> des deux affirmations est vraie :
+      (F1) ${im`\exists x \ge 0 : Ax = b`} ; (F2) ${im`\exists y \in \mathbb{R}^m : A^\top y \ge 0 \text{ et } b^\top y < 0`}.</p>
+    <p><strong>Pas les deux :</strong> sinon ${im`0 \le (A^\top y)^\top x = y^\top A x = y^\top b < 0`}.</p>
+    <p><strong>Au moins une :</strong> supposons (F1) fausse : ${im`b \notin C`}, où ${im`C`} est convexe (combinaisons positives), fermé (Lemme 5) et non vide (${im`0 \in C`}).
+      Soit ${im`p`} la projection de ${im`b`} sur ${im`C`} (Lemme 4) ; ${im`p \ne b`}. Comme ${im`C`} est un cône, ${im`z = 0`} et ${im`z = 2p`} sont dans ${im`C`} ;
+      l’inégalité du Lemme 4 donne ${im`(b-p)^\top(-p) \le 0`} et ${im`(b-p)^\top p \le 0`}, donc ${im`(b-p)^\top p = 0`}, puis ${im`(b-p)^\top z \le 0`} pour tout ${im`z \in C`}.
+      Posons ${im`y = p - b`} : ${im`y^\top z \ge 0`} pour tout ${im`z \in C`}, en particulier ${im`y^\top A_j \ge 0`} (${im`z = A_j`}), soit ${im`A^\top y \ge 0`}. Enfin
+      ${dm`b^\top y = (b - p)^\top y + p^\top y = -\|p - b\|^2 + \underbrace{p^\top (p - b)}_{= 0} = -\|p-b\|^2 < 0. \qquad \blacksquare`}</p>
+    <p style="margin-bottom:0;"><strong>Variante « inégalités ».</strong> Exactement une des deux : (F1') ${im`\exists x \ge 0 : Ax \le b`} ; (F2') ${im`\exists y \ge 0 : A^\top y \ge 0,\ b^\top y < 0`}.
+      <em>Preuve :</em> (F1') équivaut à ${im`\exists (x, s) \ge 0 : Ax + s = b`} ; on applique Farkas à la matrice ${im`[A \;\; I]`} : (F2) devient
+      ${im`A^\top y \ge 0`}, ${im`I^\top y = y \ge 0`} et ${im`b^\top y < 0`}. ${im`\blacksquare`}</p>
+  </div>
+
+  <div class="box-flow box-emerald">
+    <div class="box-title">Preuve du Théorème 3 (Dualité Forte)</div>
+    <p>Supposons que ${im`(P)`} a une valeur optimale finie ${im`z^* = c^\top x^*`}. Fixons ${im`\varepsilon > 0`}.</p>
+    <ol>
+      <li><strong>Un système impossible.</strong> Aucun ${im`x \ge 0`} ne vérifie ${im`Ax \le b`} et ${im`-c^\top x \le -(z^* + \varepsilon)`} (ce serait un profit ${im`> z^*`}).
+        La variante de Farkas, appliquée à ${im`\hat A = \begin{pmatrix} A \\ -c^\top \end{pmatrix}`} et ${im`\hat b = \begin{pmatrix} b \\ -z^* - \varepsilon \end{pmatrix}`}, fournit
+        ${im`(y, \lambda) \ge 0`} avec ${im`A^\top y - \lambda c \ge 0`} et ${im`b^\top y - \lambda (z^* + \varepsilon) < 0`}.</li>
+      <li><strong>${im`\lambda > 0`}.</strong> Avec ${im`x^*`} (réalisable, ${im`c^\top x^* = z^*`}) : ${im`b^\top y - \lambda z^* \ge y^\top A x^* - \lambda c^\top x^* = (A^\top y - \lambda c)^\top x^* \ge 0`}
+        (on a utilisé ${im`y \ge 0,\ Ax^* \le b`} puis ${im`x^* \ge 0`}). En soustrayant de l’inégalité stricte de l’étape 1 : ${im`\lambda \varepsilon > 0`}.</li>
+      <li><strong>Un bon point dual.</strong> ${im`\bar y = y / \lambda`} vérifie ${im`\bar y \ge 0`}, ${im`A^\top \bar y \ge c`} (dual réalisable) et ${im`b^\top \bar y < z^* + \varepsilon`}.
+        Par dualité faible, ${im`b^\top \bar y \ge z^*`}.</li>
+      <li><strong>Conclusion.</strong> Le dual est réalisable et ${im`b^\top y`} y est minoré par ${im`z^*`} ; son polyèdre ${im`\{y \ge 0 : A^\top y \ge c\}`} ne contient pas de droite,
+        donc le Théorème 0 (appliqué à ${im`\max -b^\top y`}) garantit qu’un optimum ${im`y^*`} est atteint, avec ${im`z^* \le b^\top y^* < z^* + \varepsilon`} pour tout ${im`\varepsilon > 0`} :
+        ${im`b^\top y^* = z^*`}. ${im`\blacksquare`}</li>
+    </ol>
+    <p style="margin-bottom:0;"><strong>Écarts complémentaires, réciproque.</strong> Si ${im`(x, y)`} réalisables vérifient les deux familles d’égalités, l’identité de la preuve donne
+      ${im`b^\top y - c^\top x = 0`} et le Corollaire (certificat) montre que les deux sont optimaux. Les écarts complémentaires sont donc <em>nécessaires et suffisants</em>.
+      <br/><strong>Cas dégénérés :</strong> si ${im`(P)`} est non borné, aucun ${im`y`} dual réalisable n’existe (il majorerait ${im`c^\top x`}) ; les deux problèmes peuvent aussi être infaisables simultanément.</p>
   </div>
 
   <div class="box box-amber">
@@ -259,6 +444,37 @@ export const pdf00 = wrapDoc(
         Pour ${I('b_1 = 7')}, l’optimum devient ${I('(0, 6)')} (profit ${I('12')}), M1 n’est plus saturée (${I('6 < 7')}) et ${I('y_1^* = 0')}, comme l’annoncent les écarts complémentaires.</li>
     </ul>
   </div>
+
+  <h3>3.3. Prix duaux et sensibilité : la fonction valeur ${im`z^*(b)`} est concave et linéaire par morceaux</h3>
+  <p>
+    <em>Intuition.</em> Le prix dual ${im`y_i^*`} est une pente : celle du profit optimal en fonction de la capacité ${im`b_i`}. Mais une pente n’est constante que sur un morceau ;
+    au-delà, une autre contrainte devient bloquante et la pente change.
+  </p>
+  <div class="box-flow box-sky">
+    <div class="box-title">Théorème 6 (inégalité de sur-gradient)</div>
+    <p>Notons ${im`z^*(b) = \max\{c^\top x : Ax \le b,\ x \ge 0\}`}. Si ${im`y^*`} est dual-optimal pour ${im`b`}, alors pour tout ${im`b'`} où ${im`z^*(b')`} est fini :
+      ${dm`z^*(b') \;\le\; z^*(b) + y^{*\top} (b' - b).`}</p>
+    <p style="margin-bottom:0;"><strong>Preuve.</strong> La réalisabilité duale (${im`A^\top y \ge c,\ y \ge 0`}) ne dépend pas de ${im`b`} : ${im`y^*`} est dual-réalisable pour ${im`b'`}.
+      Par dualité faible puis forte : ${im`z^*(b') \le b'^\top y^* = b^\top y^* + y^{*\top}(b' - b) = z^*(b) + y^{*\top}(b'-b)`}. ${im`\blacksquare`}
+      <br/><em>Conséquences :</em> (a) ${im`y_i^*`} majore le gain d’une unité de ${im`b_i`} en plus, et minore la perte d’une unité en moins ;
+      (b) le dual ayant un ensemble fini ${im`V`} de sommets, ${im`z^*(b) = \min_{y \in V} b^\top y`} là où il est fini : un minimum de fonctions linéaires,
+      donc <strong>concave et linéaire par morceaux</strong> ; sur un morceau où un même ${im`y^*`} est optimal, la pente vaut exactement ${im`y^*`}.</p>
+  </div>
+  <table>
+    <thead><tr><th>Capacité ${im`b_1`} de M1 (${im`b_2 = 6`})</th><th>Sommet optimal ${im`x^*`}</th><th>${im`z^*(b_1)`}</th><th>Prix dual ${im`y^*`}</th><th>Contrainte(s) saturée(s)</th></tr></thead>
+    <tbody>
+      <tr><td>${im`0 \le b_1 \le 3`}</td><td>${im`(b_1, 0)`}</td><td>${im`3 b_1`}</td><td>${im`(3, 0)`}</td><td>M1 seule</td></tr>
+      <tr><td>${im`3 \le b_1 \le 6`}</td><td>${im`(6 - b_1,\ 2b_1 - 6)`}</td><td>${im`6 + b_1`}</td><td>${im`(1, 1)`}</td><td>M1 et M2</td></tr>
+      <tr><td>${im`b_1 \ge 6`}</td><td>${im`(0, 6)`}</td><td>${im`12`}</td><td>${im`(0, 2)`}</td><td>M2 seule</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Les pentes ${im`3 \ge 1 \ge 0`} décroissent : c’est la concavité (rendements décroissants). Aux points de jonction ${im`b_1 = 3`} et ${im`b_1 = 6`},
+    le sommet est dégénéré et plusieurs ${im`y^*`} sont optimaux (un solveur peut renvoyer l’un ou l’autre). Valeurs vérifiées numériquement avec HiGHS pour ${im`b_1 = 1, \dots, 8`}
+    (par exemple ${im`z^*(5) = 11`}, ${im`z^*(7) = 12`}).
+    <strong>Pourquoi c’est utile sur le terrain :</strong> le prix dual d’une contrainte de couverture de roulement dit combien coûte un conducteur de plus sur ce poste,
+    mais seulement tant que la base reste la même ; au-delà, il faut ré-optimiser.
+  </p>
 
   <div class="box box-emerald">
     <div class="box-title">À retenir</div>
@@ -310,6 +526,61 @@ export const pdf00 = wrapDoc(
     <p style="margin-bottom:0;">
       En combinant (2), (3) et (4) : ${I('f(x) \\ge \\mathcal{L}(x, \\lambda^*, \\nu^*) \\ge \\mathcal{L}(x^*, \\lambda^*, \\nu^*) = f(x^*)')}. Donc ${I('x^*')} est un <strong>minimum global</strong> ! ${I('\\blacksquare')}
     </p>
+  </div>
+
+  <h3>4.2. Nécessité des conditions KKT : contraintes linéaires, puis Slater</h3>
+  <p>
+    <em>Intuition.</em> En un minimum local, aucune direction réalisable ne fait baisser ${im`f`} au premier ordre. Farkas transforme ce « il n’existe pas de bonne direction »
+    en « il existe des multiplicateurs ${im`\lambda \ge 0`} » : c’est exactement la stationnarité.
+  </p>
+  <div class="box-flow box-sky">
+    <div class="box-title">Théorème 7 (KKT nécessaires sous contraintes linéaires)</div>
+    <p>Soit ${im`f`} de classe ${im`C^1`} et ${im`x^*`} un minimum local de ${im`f`} sous ${im`a_i^\top x \le b_i`} (${im`i = 1, \dots, m`}). Alors il existe ${im`\lambda^* \ge 0`}
+      tel que ${im`\nabla f(x^*) + \sum_i \lambda_i^* a_i = 0`} et ${im`\lambda_i^* (a_i^\top x^* - b_i) = 0`}.</p>
+    <ol>
+      <li><strong>Directions réalisables.</strong> Soit ${im`\mathcal{A} = \{i : a_i^\top x^* = b_i\}`} (contraintes actives) et ${im`d`} tel que ${im`a_i^\top d \le 0`} pour ${im`i \in \mathcal{A}`}.
+        Les contraintes inactives ayant une marge ${im`> 0`}, ${im`x^* + td`} est réalisable pour ${im`t \in ]0, \bar t]`}.</li>
+      <li><strong>Premier ordre.</strong> ${im`f(x^* + td) = f(x^*) + t\, \nabla f(x^*)^\top d + o(t) \ge f(x^*)`} pour ${im`t`} petit ; en divisant par ${im`t`} puis ${im`t \to 0^+`} : ${im`\nabla f(x^*)^\top d \ge 0`}.</li>
+      <li><strong>Farkas.</strong> Le système « ${im`A_{\mathcal{A}} d \le 0`} et ${im`\nabla f(x^*)^\top d < 0`} » n’a donc pas de solution. Avec ${im`M = A_{\mathcal{A}}^\top`}, ${im`b = -\nabla f(x^*)`} et ${im`y = -d`},
+        c’est l’alternative (F2) de Farkas (${im`M^\top y = -A_{\mathcal{A}} d \ge 0`}, ${im`b^\top y = \nabla f(x^*)^\top d < 0`}) ; elle est fausse, donc (F1) est vraie :
+        ${im`\exists \lambda_{\mathcal{A}} \ge 0`} avec ${im`A_{\mathcal{A}}^\top \lambda_{\mathcal{A}} = -\nabla f(x^*)`}.</li>
+      <li><strong>Complémentarité.</strong> On pose ${im`\lambda_i^* = 0`} pour ${im`i \notin \mathcal{A}`} : ${im`\lambda_i^* (a_i^\top x^* - b_i) = 0`} pour tout ${im`i`}. Une égalité ${im`h(x) = 0`} affine
+        s’écrit comme deux inégalités ; son multiplicateur ${im`\nu = \lambda^+ - \lambda^-`} est alors de signe libre. ${im`\blacksquare`}</li>
+    </ol>
+    <p style="margin-bottom:0;"><strong>Contre-exemple non linéaire :</strong> ${im`\min x`} s.c. ${im`g(x) = x^2 \le 0`}. Le seul point réalisable est ${im`x^* = 0`}, mais
+      ${im`f'(0) + \lambda g'(0) = 1 + \lambda \cdot 0 = 1 \ne 0`} : aucun multiplicateur. Il faut une <strong>qualification des contraintes</strong>, ici violée (aucun ${im`x`} avec ${im`x^2 < 0`}).</p>
+  </div>
+
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 6 (hyperplan d’appui)</div>
+    <p>Soit ${im`T \subseteq \mathbb{R}^N`} convexe fermé et ${im`w \notin \mathrm{int}\, T`}. Il existe ${im`\eta \ne 0`} avec ${im`\eta^\top s \ge \eta^\top w`} pour tout ${im`s \in T`}.</p>
+    <p style="margin-bottom:0;"><strong>Preuve.</strong> Comme ${im`w`} n’est pas intérieur, il existe ${im`w_k \notin T`} avec ${im`w_k \to w`}. Soit ${im`p_k`} la projection de ${im`w_k`} sur ${im`T`} (Lemme 4)
+      et ${im`\eta_k = (p_k - w_k)/\|p_k - w_k\|`}. Le Lemme 4 donne ${im`\eta_k^\top (s - p_k) \ge 0`}, et ${im`\eta_k^\top (p_k - w_k) = \|p_k - w_k\| > 0`}, donc
+      ${im`\eta_k^\top s \ge \eta_k^\top w_k`} pour tout ${im`s \in T`}. Les ${im`\eta_k`} sont unitaires : une sous-suite converge vers ${im`\eta`} avec ${im`\|\eta\| = 1`},
+      et le passage à la limite donne ${im`\eta^\top s \ge \eta^\top w`}. ${im`\blacksquare`}</p>
+  </div>
+
+  <div class="box-flow box-emerald">
+    <div class="box-title">Théorème 8 (KKT nécessaires en convexe sous la condition de Slater) — Démonstration complète</div>
+    <p><strong>Énoncé.</strong> ${im`f, g_1, \dots, g_m : \mathbb{R}^n \to \mathbb{R}`} convexes ${im`C^1`}, et il existe ${im`\bar x`} avec ${im`g_i(\bar x) < 0`} pour tout ${im`i`} (Slater).
+      Si ${im`x^*`} minimise ${im`f`} sous ${im`g(x) \le 0`}, il existe ${im`\lambda^* \ge 0`} vérifiant les conditions KKT.</p>
+    <ol>
+      <li><strong>Un ensemble convexe.</strong> ${im`\mathcal{S} = \{(u, t) \in \mathbb{R}^m \times \mathbb{R} : \exists x,\ g(x) \le u,\ f(x) \le t\}`} est convexe : si ${im`x, x'`} servent pour ${im`(u,t), (u',t')`},
+        le point ${im`\lambda x + (1-\lambda) x'`} sert pour la combinaison convexe (convexité de ${im`g`} et ${im`f`}). Sa fermeture ${im`T`} est convexe (limites de combinaisons).</li>
+      <li><strong>${im`w = (0, p^*)`} n’est pas intérieur à ${im`T`}</strong> (${im`p^* = f(x^*)`}). Sinon, pour ${im`\delta > 0`} petit, ${im`w' = (-\delta \mathbf{1},\ p^* - \delta) \in T`}, donc un point
+        ${im`(u, t) \in \mathcal{S}`} est à distance ${im`< \delta/2`} de ${im`w'`} : ${im`u < -\tfrac{\delta}{2}\mathbf{1}`} et ${im`t < p^* - \tfrac{\delta}{2}`}. Le ${im`x`} associé est réalisable avec ${im`f(x) < p^*`} : impossible.</li>
+      <li><strong>Hyperplan d’appui.</strong> Le Lemme 6 fournit ${im`(\lambda, \lambda_0) \ne 0`} avec ${im`\lambda^\top u + \lambda_0 t \ge \lambda_0 p^*`} pour tout ${im`(u, t) \in \mathcal{S}`}.</li>
+      <li><strong>Signes.</strong> ${im`\mathcal{S}`} est stable par augmentation de ${im`u`} ou de ${im`t`} ; si une composante de ${im`(\lambda, \lambda_0)`} était ${im`< 0`}, faire tendre la coordonnée correspondante vers ${im`+\infty`}
+        rendrait le membre de gauche ${im`\to -\infty`}. Donc ${im`\lambda \ge 0`}, ${im`\lambda_0 \ge 0`}.</li>
+      <li><strong>${im`\lambda_0 > 0`} grâce à Slater.</strong> Si ${im`\lambda_0 = 0`}, alors ${im`\lambda \ge 0`}, ${im`\lambda \ne 0`}, et le point ${im`(g(\bar x), f(\bar x)) \in \mathcal{S}`} donnerait
+        ${im`\lambda^\top g(\bar x) \ge 0`}, alors que ${im`\lambda^\top g(\bar x) < 0`} (somme de termes ${im`\le 0`} dont un ${im`< 0`}). Posons ${im`\lambda^* = \lambda / \lambda_0 \ge 0`}.</li>
+      <li><strong>Dualité.</strong> Avec ${im`(g(x), f(x)) \in \mathcal{S}`} : ${im`\mathcal{L}(x, \lambda^*) = f(x) + \lambda^{*\top} g(x) \ge p^*`} pour tout ${im`x \in \mathbb{R}^n`}.</li>
+      <li><strong>Complémentarité.</strong> En ${im`x^*`} : ${im`p^* + \lambda^{*\top} g(x^*) \ge p^*`}, donc ${im`\sum_i \lambda_i^* g_i(x^*) \ge 0`} ; chaque terme étant ${im`\le 0`}, tous sont nuls.</li>
+      <li><strong>Stationnarité.</strong> Alors ${im`\mathcal{L}(x^*, \lambda^*) = p^* \le \mathcal{L}(x, \lambda^*)`} pour tout ${im`x`} : ${im`x^*`} minimise sans contrainte la fonction différentiable
+        ${im`\mathcal{L}(\cdot, \lambda^*)`}, donc ${im`\nabla_x \mathcal{L}(x^*, \lambda^*) = 0`}. ${im`\blacksquare`}</li>
+    </ol>
+    <p style="margin-bottom:0;"><strong>Pourquoi c’est utile sur le terrain :</strong> avec le Théorème 4, on obtient « en convexe + Slater, ${im`x^*`} optimal ${im`\iff`} KKT ». Un solveur de QP (régulation DS #2–3)
+      s’arrête quand les résidus KKT sont sous une tolérance : c’est un vrai certificat d’optimalité, et les ${im`\lambda^*`} sont les prix des contraintes (ex. coût marginal d’un temps de maintien plafonné).</p>
   </div>
 
   <div class="box box-slate">
@@ -393,6 +664,41 @@ export const pdf00 = wrapDoc(
         En production, Gurobi ajoute en plus des <em>plans coupants</em> (<strong>Branch-and-Cut</strong>, ex. coupes de Gomory ou coupes de cliques) à chaque nœud pour resserrer ${I('\\mathcal{F}_{\\text{LP}}')} avant de brancher.</li>
     </ul>
   </div>
+
+  <h3>5.3. Pourquoi Branch-and-Bound est exact et termine</h3>
+  <p>
+    <em>Intuition.</em> L’arbre découpe l’ensemble des solutions entières en morceaux disjoints ; on n’abandonne un morceau que si l’on a la <em>preuve</em> qu’il ne contient
+    rien de meilleur que l’incumbent. À la fin, plus aucun morceau n’est ouvert : l’incumbent est prouvé optimal.
+  </p>
+  <div class="box-flow box-sky">
+    <div class="box-title">Lemme 7 (borne de relaxation) et Théorème 9 (correction)</div>
+    <p><strong>Lemme 7.</strong> Pour tout nœud ${im`v`}, ${im`\mathcal{F}_{\text{IP}}(v) \subseteq \mathcal{F}_{\text{LP}}(v)`}, donc ${im`\max_{\mathcal{F}_{\text{IP}}(v)} c^\top x \le z_{\text{UB}}(v)`} : maximiser sur un ensemble plus grand ne peut que donner plus.</p>
+    <p><strong>Théorème 9.</strong> Si l’algorithme s’arrête avec ${im`Q = \emptyset`} et ${im`z_{\text{LB}} > -\infty`}, l’incumbent ${im`x^*`} est optimal ; si ${im`z_{\text{LB}} = -\infty`}, le problème entier est infaisable.</p>
+    <p><strong>Preuve par invariant.</strong> Notons (H) : « toute solution entière ${im`x`} vérifie ${im`c^\top x \le z_{\text{LB}}`} ou appartient à ${im`\mathcal{F}_{\text{IP}}(v)`} pour un nœud ${im`v \in Q`} ».
+      Au départ, ${im`Q`} contient la racine, dont ${im`\mathcal{F}_{\text{IP}}`} est tout : (H) est vraie. Quand on extrait ${im`v`} :</p>
+    <ul>
+      <li><strong>Branchement :</strong> ${im`\mathcal{F}_{\text{IP}}(v) = \mathcal{F}_{\text{IP}}(v_g) \cup \mathcal{F}_{\text{IP}}(v_d)`}, car aucun entier n’est strictement entre ${im`\lfloor x_j^* \rfloor`} et ${im`\lceil x_j^* \rceil`} ; les solutions de ${im`v`} passent aux enfants.</li>
+      <li><strong>Règle 1 :</strong> ${im`\mathcal{F}_{\text{IP}}(v) \subseteq \mathcal{F}_{\text{LP}}(v) = \emptyset`} : rien n’est perdu.</li>
+      <li><strong>Règle 2 :</strong> tout ${im`x \in \mathcal{F}_{\text{IP}}(v)`} vérifie ${im`c^\top x \le z_{\text{UB}}(v) \le z_{\text{LB}}`} (Lemme 7).</li>
+      <li><strong>Règle 3 :</strong> ${im`x_{\text{LP}}(v)`} est entier et optimal sur ${im`\mathcal{F}_{\text{LP}}(v) \supseteq \mathcal{F}_{\text{IP}}(v)`} ; après mise à jour, ${im`z_{\text{LB}} \ge c^\top x`} pour tout ${im`x \in \mathcal{F}_{\text{IP}}(v)`}.</li>
+    </ul>
+    <p style="margin-bottom:0;">${im`z_{\text{LB}}`} ne fait que croître, donc (H) reste vraie. Si ${im`Q = \emptyset`}, (H) dit que toute solution entière vaut au plus ${im`z_{\text{LB}}`},
+      valeur atteinte par l’incumbent (entier, réalisable) : il est optimal. Pendant l’exécution, (H) montre aussi que
+      ${im`Z_{\text{UB}} = \max(z_{\text{LB}}, \max_{v \in Q} z_{\text{UB}}(v))`} majore l’optimum : c’est la borne utilisée dans l’écart d’optimalité. ${im`\blacksquare`}</p>
+  </div>
+  <div class="box-flow box-sky">
+    <div class="box-title">Théorème 10 (terminaison)</div>
+    <p style="margin-bottom:0;">Si chaque variable entière est bornée, ${im`l_j \le x_j \le u_j`} avec ${im`l_j, u_j`} entiers, l’arbre est fini.
+      <strong>Preuve.</strong> On ne branche sur ${im`x_j`} que si ${im`x_j^*`} est fractionnaire dans ${im`[l_j, u_j]`} (bornes courantes du nœud, entières) ; alors ${im`\lfloor x_j^* \rfloor < u_j`}
+      et ${im`\lceil x_j^* \rceil > l_j`}, donc chaque enfant a un intervalle entier ${im`[l_j, \lfloor x_j^* \rfloor]`} ou ${im`[\lceil x_j^* \rceil, u_j]`} contenant strictement moins d’entiers.
+      Le long d’un chemin depuis la racine, le nombre total d’entiers ${im`\sum_j (u_j - l_j + 1)`} diminue d’au moins 1 à chaque branchement : la profondeur est au plus
+      ${im`L = \sum_j (u_j - l_j + 1)`} et l’arbre binaire a au plus ${im`2^{L+1} - 1`} nœuds. Dans l’exemple, ${im`x_1 \le 10`} et ${im`x_2 \le 1`} (car ${im`10 x_2 \le 10.5`}) : l’arbre est fini, et 3 nœuds suffisent. ${im`\blacksquare`}</p>
+  </div>
+  <p>
+    <strong>Pourquoi c’est utile sur le terrain :</strong> l’écart « MIP gap » affiché par Gurobi ou HiGHS est exactement ${im`(Z_{\text{UB}} - z_{\text{LB}})/|z_{\text{LB}}|`}.
+    S’arrêter à 1 % donne un roulement dont on <em>prouve</em> qu’il coûte au plus 1 % de plus que le meilleur possible ; la borne exponentielle explique pourquoi une formulation serrée
+    (cliques, Fortet, bornes Big-${im`M`} fines) change tout.
+  </p>
 
   <div class="box box-emerald">
     <div class="box-title">À retenir</div>
