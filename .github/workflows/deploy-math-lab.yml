@@ -1,0 +1,49 @@
+# Builds math-lab-suite and publishes it to https://sduprey.github.io/math-lab-ro/
+# Auth: PAGES_DEPLOY_KEY = private half of a write deploy key registered on sduprey/sduprey.github.io only.
+name: Deploy MathLab RO
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'math-lab-suite/**'
+      - '.github/workflows/deploy-math-lab.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-math-lab
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: math-lab-suite/package-lock.json
+
+      - name: Build
+        working-directory: math-lab-suite
+        run: npm ci && npm run build
+
+      - name: Publish to sduprey.github.io/math-lab-ro
+        env:
+          DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
+          git clone --depth 1 git@github.com:sduprey/sduprey.github.io.git site
+          rm -rf site/math-lab-ro
+          cp -r math-lab-suite/dist site/math-lab-ro
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A math-lab-ro
+          if git diff --cached --quiet; then echo "No changes to deploy"; exit 0; fi
+          git commit -m "Deploy MathLab RO from ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
+          git push
